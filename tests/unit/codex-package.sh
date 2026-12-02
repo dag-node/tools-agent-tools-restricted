@@ -405,6 +405,8 @@ for r in json.load(sys.stdin):
     cfg sandbox_mode '"danger-full-access"' "sandbox_mode is the pin (a bare key, above every table)"
     cfg approval_policy '"never"' "approval_policy = never"
     cfg check_for_update_on_startup 'false' "the in-session update check is off (nvm-update maintains the toolchain)"
+    cfg model '"gpt-6.1-terra"' "the default model is gpt-6.1-terra (a bare key, above every table)"
+    cfg model_reasoning_effort '"xhigh"' "the default reasoning effort is xhigh (a bare key, above every table)"
     cfg agents.enabled 'false' "sub-agents off"
     cfg tui.animations 'false' "the TUI does not animate"
     cfg tui.notifications 'false' "a session raises no desktop notification"

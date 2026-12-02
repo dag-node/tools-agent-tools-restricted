@@ -72,7 +72,7 @@ among them.
 that turns it on, the device-code login a session needs, the two files
 under `/etc/codex` an operator may edit, and what a Codex session does not get.
 
-[Setting names](setting-names.md) decodes the six settings across both agents
+[Setting names](setting-names.md) decodes the settings across both agents
 whose names read as the opposite of what they do — `danger-full-access`,
 which is the setting that keeps this host's confinement closed,
 and `approval: never`, which says who the agent asks rather than what it
