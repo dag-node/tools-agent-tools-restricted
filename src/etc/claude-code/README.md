@@ -8,7 +8,17 @@ shipped user layer (`/opt/ai-tools/.claude/settings.json`) or a project's
 every Claude Code user on the host), so an administrator copies it into place.
 
 See [`docs/agents/claude-code.md`](../../../docs/agents/claude-code.md)
-for what each key does.
+for what each key does. Where you want auto mode or `bypassPermissions`
+unavailable on the whole host, add `"disableAutoMode": "disable"`
+or `"permissions": { "disableBypassPermissionsMode": "disable" }` here;
+the sandbox's user layer starts sessions in manual mode and does not set
+either.
+
+The reference copy sets `"autoCompactWindow": 1000000`, so sessions compact
+at the full 1M-token window rather than at Claude Code's default of 400K.
+Claude Code asks at session start whether to lower a window larger than 400K
+set in `settings.json`, and does not ask for one set here. Remove the entry
+to keep the 400K default.
 
 ## Point Claude Code at a custom Anthropic-compatible endpoint
 

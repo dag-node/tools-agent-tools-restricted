@@ -9,11 +9,11 @@ paths:
 
 `settings.json` is the agent session's Claude Code configuration. It declares the ownership hooks (covered
 in [ownership-and-hooks](ownership-and-hooks.rule.md)), the token-saving filter hook on both `Bash` events (covered
-in [filters](filters.rule.md)), the Bash-tool permission rules, an `env` block, the auto-mode default,
-and the observability defaults. This rule covers the **permission rules** and how they couple to the SELinux policy,
-the **`env` block**, the **observability defaults**, and the **`disableAutoMode`** default. The catalog of other Claude
-Code options an operator MAY add — and which are set elsewhere — is
-in [`docs/agents/claude-code.md`](../../docs/agents/claude-code.md).
+in [filters](filters.rule.md)), the permission rules, an `env` block, the starting permission mode, the observability
+defaults, and display and cost tuning (`modelSettings`, `prefersReducedMotion`, `spinnerTipsEnabled`, `tui`). This rule
+covers the **permission rules** and how they couple to the SELinux policy, the **`env` block**, the **observability
+defaults**, and the **starting permission mode**. The tuning keys, and the catalog of other Claude Code options
+an operator MAY add and of those set elsewhere, are in [`docs/agents/claude-code.md`](../../docs/agents/claude-code.md).
 
 Settings coupled to the sandbox's layout rather than to Claude Code policy live outside this file: the agent's session
 pins set `CLAUDE_CONFIG_DIR`, `NODE_COMPILE_CACHE`, and `DISABLE_AUTOUPDATER=1` (see
@@ -22,12 +22,13 @@ pins set `CLAUDE_CONFIG_DIR`, `NODE_COMPILE_CACHE`, and `DISABLE_AUTOUPDATER=1` 
 
 ## Permission rules — three outcomes
 
-The arrays sort a Bash command into one of three observable outcomes: **runs without asking** (`allow`), **asks first**
-(`ask`, and every unlisted command by default), or **refused** (`deny`). None of this is a capability boundary —
-whatever runs still executes as `SANDBOX_USER` confined by `ai_tools_t`, and a tool absent from the host fails
-to resolve. The lists manage the **operator-visibility surface**: what is silent, what is mediated by a prompt,
-and what the agent must raise with the operator in conversation. JSON does not carry comments, so the per-entry
-rationale lives here.
+The arrays sort a tool call into one of three observable outcomes: **runs without asking** (`allow`), **asks first**
+(`ask`), or **refused** (`deny`). An unlisted call goes to the permission mode: `default` mode, the shipped one, prompts
+for it, and auto mode has Claude Code's classifier run or block it (see [Unlisted](#unlisted)). None of this is
+a capability boundary — whatever runs still executes as `SANDBOX_USER` confined by `ai_tools_t`, and a tool absent
+from the host fails to resolve. The lists manage the **operator-visibility surface**: what is silent, what is mediated
+by a prompt, and what the agent must raise with the operator in conversation. JSON does not carry comments,
+so the per-entry rationale lives here.
 
 ### Runs without asking (`allow`)
 
@@ -39,20 +40,45 @@ read tools (Read/Grep/Glob) already access without any Bash prompt, or it proces
 | Entry | Why |
 |---|---|
 | `git status`, `git status *` | Working-tree state — the agent's most frequent check. |
-| `git diff`, `git diff --staged*`, `git diff --cached*` | Pending and staged changes. Only these forms; other `git diff` arguments still prompt. |
+| `git diff`, `git diff --staged*`, `git diff --cached*` | Pending and staged changes. Only these forms; other `git diff` arguments still go to the permission mode. |
 | `git branch`, `git branch *` | Branch listing and context. The starred form also covers create/delete — accepted: branches are project-tree state the agent already fully writes. |
 
-**Filesystem inspection and lint**:
+**History and search**:
 
 | Entry | Why |
 |---|---|
 | `git log`, `git log *`, `git show`, `git show *`, `git blame *` | Project history — what changed, when, in which commit. |
+| `git grep *`, `git ls-files*` | Search and list tracked content, which the Grep and Glob tools already reach. |
+| `git rev-parse *` | Resolve a ref, the repository root, or the current branch. |
+
+**Lint**:
+
+| Entry | Why |
+|---|---|
 | `shellcheck *`, `rpmlint *`, `yamllint *` | Lint project sources in-session instead of pushing the first lint to CI. Host-provided (EPEL packages all three on EL; `install.sh` suggests whichever the enabled repos offer, print-only — it never installs them or enables a repo). |
-| `jq *` | Filter/inspect JSON already in hand (tool output, configs). |
+
+**Inspection**:
+
+| Entry | Why |
+|---|---|
 | `ls`, `ls *`, `tree`, `tree *` | Listings with owner/mode — the ownership model's primary observable. |
 | `stat *`, `getfacl *` | Per-path owner/mode/context and the collaborative-ownership ACL grants — diagnose handback and claim state ([ownership-and-hooks](ownership-and-hooks.rule.md)). |
-| `head *`, `tail *`, `wc *`, `sort`, `sort *`, `uniq`, `uniq *`, `grep *` | Pipeline staples that bound and filter the output of the other listed commands. |
 | `file *` | Identify a file's type before reading it. |
+| `jq *` | Filter/inspect JSON already in hand (tool output, configs). |
+
+**Pipeline staples** — bound, filter, and compare the output of the other listed commands, or files the Read tool
+already reaches:
+
+| Entry | Why |
+|---|---|
+| `head *`, `tail *`, `wc *`, `sort`, `sort *`, `uniq`, `uniq *`, `grep *`, `nl *`, `column *` | Bound, filter, number, and align output. |
+| `comm *`, `diff *` | Compare two files or two listings. |
+
+**Tool names** — `Read`, `Grep`, `Glob`, and `Skill` are not Bash rules: each allows the harness tool of that name
+for every argument. The three read tools then run without a prompt on a path outside the working directory as well,
+where they otherwise ask; what they reach is still what DAC and `ai_tools_t` allow the session to read. `Skill` runs
+a skill without a prompt; a skill's own tool calls pass these rules one by one. The list does not carry `Agent`: auto
+mode drops an `Agent` allow entry when a session enters it.
 
 ### A rewritten command is what these rules match
 
@@ -69,35 +95,42 @@ what a rule may do:
 
 A `deny` entry overrides a rewrite in either shape, so no rule can turn a refused command into a permitted one.
 
-### Asks first (everything unlisted)
+### Unlisted
 
-The default for a command in neither list — mutations (`chmod`, `git push`, …) and one-off tools. One caveat bounds
-what "unlisted" buys: the harness's own command analysis auto-approves commands it classifies as safe reads, **past both
-the allow list and the prompt** (verified empirically: `df` ran silently in a session whose local settings layers were
-empty, while `ls > file` in the same session prompted — the same analysis reclassifies a redirect as a write).
-An unlisted safe-read therefore does **not** reliably prompt; a read that must stay operator-visible needs a `deny`
-entry, which is why the host-survey group is denied rather than merely unlisted.
+A command in neither list — mutations (`chmod`, `git push`, …) and one-off tools — goes to the permission mode.
+In `default` mode, the shipped one ([`permissions.defaultMode`](#permissionsdefaultmode--manual-mode)), it prompts;
+in auto mode Claude Code's classifier runs or blocks it without a prompt. Under either mode, the harness's own command
+analysis auto-approves commands it classifies as safe reads, **past both the allow list and the prompt** (verified
+empirically: `df` ran silently in a session whose local settings layers were empty, while `ls > file` in the same
+session prompted — the same analysis reclassifies a redirect as a write). An unlisted safe-read therefore does **not**
+reliably prompt in any mode; a read that must stay operator-visible needs a `deny` entry, which is why the host-survey
+group is denied rather than merely unlisted.
 
 ### Asks every time (`ask`)
 
 An `ask` entry is the prompt that holds where the default does not. Claude Code prompts for a matching command in every
-permission mode, `bypassPermissions` included; a matching `ask` wins over a matching `allow` in any settings layer,
-so a project's own allow list cannot silence it; and it matches a command inside a pipeline. The list holds one entry:
+permission mode, `auto` and `bypassPermissions` included; a matching `ask` wins over a matching `allow` in any settings
+layer, so a project's own allow list cannot silence it; and it matches a command inside a pipeline. The list holds four
+entries:
 
 | Entry | Why |
 |---|---|
 | `Bash(node /usr/local/lib/ai-tools/typesafe/decide.mjs *)` | Each call sends listing lines off the host ([typesafe](typesafe.rule.md)), so the operator sees each one before it goes. The entry ships with base's file whether or not the integration is installed, since `settings.json` is one file; where the command is absent the entry does not match anything. |
+| `Edit`, `NotebookEdit`, `Write` | Each change made through Claude Code's own file tools waits for the operator in every mode. `default` mode, the shipped one, prompts for an edit without them; in a session switched to auto mode or `acceptEdits`, where Claude Code does not ask for an edit by itself, they keep the operator confirming each edit while the mode approves commands. These entries are this file's choice, and an operator removes them for fewer prompts in those modes. They cover the file tools alone: a file a command writes (`sed -i`, a heredoc, `cp`) goes to the permission mode, which in auto mode is the classifier, so they make the agent's usual edit path visible and do not confirm every change. |
 
-A kept `settings.json` does not gain this entry on upgrade: the merge carries hook declarations and leaves
+A kept `settings.json` does not gain these entries on upgrade: the merge carries hook declarations and leaves
 the permission arrays as the host wrote them ([An upgrade keeps host tuning and still lands this version's
-hooks](#an-upgrade-keeps-host-tuning-and-still-lands-this-versions-hooks)), so an upgraded host adds it by hand.
-`ai_tools_settings_merge__find_ask_gaps` (`settings-merge.lib.sh`) names the entry a kept file lacks for an installed
-command, checked against a table there rather than a shipped copy, since a host may hold none after an upgrade. Three
-paths print it as a warning and none writes it: `install.sh` on a kept file, `atr admin system post-upgrade` whether
-or not a `.rpmnew` is waiting, and the agent package's rpm trigger on the typesafe package, which fires when either is
-installed or upgraded while the other is present, so the line shows in the `dnf` output. `tests/integration/hooks.sh`
-fails on the same gap. Codex's counterpart is a requirements rule marked `prompt` ([agent-codex](agent-codex.rule.md)),
-which is not shipped.
+hooks](#an-upgrade-keeps-host-tuning-and-still-lands-this-versions-hooks)), so an upgraded host adds them by hand.
+A host may drop the file-tool entries, and their absence is reported as any other shipped rule's is: while a `.rpmnew`
+is waiting, `atr admin system post-upgrade` lists every rule the copy carries and the file does not, and `--check`
+writes a `rule-missing` row for each; the comparison cannot tell a removed entry from one never added. The ask-gate
+table leaves them out, since it lists the commands that send data off the host. `ai_tools_settings_merge__find_ask_gaps`
+(`settings-merge.lib.sh`) names the entry a kept file lacks for an installed command, checked against a table there
+rather than a shipped copy, since a host may hold none after an upgrade. Three paths print it as a warning and none
+writes it: `install.sh` on a kept file, `atr admin system post-upgrade` whether or not a `.rpmnew` is waiting,
+and the agent package's rpm trigger on the typesafe package, which fires when either is installed or upgraded while
+the other is present, so the line shows in the `dnf` output. `tests/integration/hooks.sh` fails on the same gap. Codex's
+counterpart is a requirements rule marked `prompt` ([agent-codex](agent-codex.rule.md)), which is not shipped.
 
 ### Refused (`deny`)
 
@@ -114,10 +147,11 @@ branch overwritten for everyone else holding it, uncommitted or untracked work d
 | `git clean -f*` | Untracked files, which no commit and no reflog can bring back. |
 
 The criterion is **destruction with no undo**, so the refusal holds regardless of target: a scratch branch and `main`
-are denied alike, because a deny rule matches a command string and cannot tell them apart. These would prompt if merely
-unlisted (they are mutations, not the auto-approved safe reads of the host-survey group), and a prompt is the wrong gate
-for them — it approves a command string, while what the operator has to weigh is what is about to be lost. Denied,
-the agent raises the operation in conversation, and the operator runs it where the consequence lands.
+are denied alike, because a deny rule matches a command string and cannot tell them apart. Merely unlisted, these would
+go to the permission mode (they are mutations, not the auto-approved safe reads of the host-survey group): a prompt
+in `default` mode, the classifier in auto mode. Neither is the right gate for them — each approves a command string,
+while what the operator has to weigh is what is about to be lost. Denied, the agent raises the operation
+in conversation, and the operator runs it where the consequence lands.
 
 The group is deliberately narrow, and it is a gate rather than a boundary: the same destruction is still reachable
 through a spelling the pattern does not match (`--force` placed after the refspec, `git push origin +branch`,
@@ -146,8 +180,8 @@ can restore — pure noise suppression. A command that fails only situationally 
 Why not).
 
 **Host-survey queries** — these **succeed** but disclose system state beyond the file-read baseline, and the harness's
-safe-read auto-approval means an unlisted one runs silently (see "Asks first"). `deny` is the one settings layer
-that overrides that auto-approval, so the set ships denied. This is stronger mediation than a prompt, not weaker:
+safe-read auto-approval means an unlisted one runs silently (see [Unlisted](#unlisted)). `deny` is the one settings
+layer that overrides that auto-approval, so the set ships denied. This is stronger mediation than a prompt, not weaker:
 the agent that genuinely needs one must ask the operator in conversation, with its reasoning, instead of the operator
 approving a bare command string. A settings layer that drops the deny entry returns that command to the silent
 auto-approval.
@@ -187,12 +221,13 @@ per write.
 
 ## `env` — the privacy and output defaults
 
-The top-level `env` block applies environment variables to every session. It ships two entries:
+The top-level `env` block applies environment variables to every session. It ships two entries, each a string, since
+Claude Code reads `env` as a map of names to string values:
 
 ```json
 "env": {
-  "CLAUDE_CODE_MAX_OUTPUT_TOKENS": 131072,
-  "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+  "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+  "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "131072"
 }
 ```
 
@@ -222,20 +257,31 @@ terminal space alone — the session's authority is identical either way — and
 confirming an action sees the reasoning that produced it and the output it produced, which is the difference
 between approving a command string and approving what the command did.
 
-They are the operator-side complement to `disableAutoMode`: that key keeps auto mode from approving in a person's place,
-these decide *how much* that person is shown. The catalog of the other UI and behavior keys an operator MAY add is
-in [`docs/agents/claude-code.md`](../../docs/agents/claude-code.md).
+They serve the operator whichever party approves an action, the operator at a prompt in `default` mode or the classifier
+in auto mode: these decide *how much* of it the operator watching is shown. The catalog of the other UI and behavior
+keys an operator MAY add is in [`docs/agents/claude-code.md`](../../docs/agents/claude-code.md).
 
-## `disableAutoMode` — auto mode off
+## `permissions.defaultMode` — manual mode
 
 ```json
-"disableAutoMode": "disable"
+"permissions": {
+  "defaultMode": "default",
 ```
 
-The project ships this value so that auto mode is not available to approve actions in a person's place. It is
-a control-plane default, overridable per project (see [Control-plane integrity](#control-plane-integrity)). It does not
-cover `bypassPermissions`, which stays the operator's choice. The project does not lock that mode; the one `ask` entry
-([Asks every time](#asks-every-time-ask)) is the per-command prompt that holds in it.
+A session starts in `default` mode, manual mode: a tool call the permission lists do not decide prompts the operator.
+`Shift+Tab` moves a running session to another mode — `acceptEdits`, `plan`, or auto mode, where Claude Code's
+classifier runs or blocks such a call without a prompt — and the next session starts in `default` mode again, since
+the session cannot write this file. A `deny` entry refuses and an `ask` entry prompts in every mode, so both lists keep
+the meaning this rule gives them. A mode changes who approves a call, not what the call may reach: whatever runs still
+executes as `SANDBOX_USER` under `ai_tools_t`. In auto mode the classifier reads the session's `CLAUDE.md`,
+which the orientation text supplies with the sandbox's boundaries; the file does not set `autoMode`, so the classifier's
+built-in rules apply.
+
+Claude Code ignores `"auto"` as `defaultMode` in a project or local layer, as it does `"bypassPermissions"`. A project
+or local layer can therefore start a session in `acceptEdits`, `plan` or `dontAsk`, and only the user layer, this file,
+can start one in auto mode. To make auto mode unavailable, an operator sets `disableAutoMode: "disable"` in managed
+policy, where a project layer cannot undo it; the operator page lists it
+with `permissions.disableBypassPermissionsMode`, which this file does not set either.
 
 ## Coupling to optional SELinux groups
 
@@ -260,14 +306,19 @@ and that layer lives in the agent-writable project tree. The layers compose diff
 - The **deny rules** and **hook declarations** merge additively across every layer — a deny from any source wins
   over any allow, and project hooks add to rather than replace these — so a project layer cannot remove them. They hold
   for the whole session.
-- The **`env` block**, the **observability defaults**, and **`disableAutoMode`** are single-valued: a higher-precedence
-  project layer overrides them per key — control-plane defaults, not locks. None is a containment boundary (telemetry
-  and an output cap are not one, the observability keys only change how much is displayed, and `disableAutoMode` only
-  removes confirmation prompts; the session's confinement is unchanged either way), so a lock is unneeded. The one
-  unoverridable layer, managed policy (`/etc/claude-code/managed-settings.json`), is machine-wide — it applies to every
-  Claude Code user on the host — so the sandbox does not ship it. A session reads it at start and is refused `watch`
-  on `/etc/claude-code` (`etc_t`, which the core grants read and not `watch` on), so an edit applies from the next
-  session start.
+- The **`env` block**, the **observability defaults**, the tuning keys, and **`permissions.defaultMode`** are
+  single-valued: a higher-precedence project layer overrides them per key — control-plane defaults, not locks. A project
+  layer's `permissions.defaultMode` takes every mode but `auto` and `bypassPermissions`
+  ([`permissions.defaultMode`](#permissionsdefaultmode--manual-mode)). None is a containment boundary (telemetry
+  and an output cap are not one, the observability and tuning keys change what is displayed and what a session costs,
+  and the permission mode decides who approves a call; the session's confinement is unchanged either way), so a lock is
+  unneeded. The one unoverridable layer, managed policy (`/etc/claude-code/managed-settings.json`), is machine-wide — it
+  applies to every Claude Code user on the host — so the package does not install it. The repository carries a reference
+  copy, `src/etc/claude-code/managed-settings.json`, which an operator deploys by hand. A session reads it at start
+  and is refused `watch` on `/etc/claude-code` (`etc_t`, which the core grants read and not `watch` on), so an edit
+  applies from the next session start. The reference copy carries `autoCompactWindow`, which the user layer leaves
+  at Claude Code's 400K default: Claude Code asks at session start whether to lower a window larger than that default
+  set in a lower layer, and does not ask for one set in managed policy.
 
 ### An upgrade keeps host tuning and still lands this version's hooks
 
@@ -371,7 +422,7 @@ The merge and every hook this agent ships read JSON with `jq`, which the agent p
   the shipped baseline stays byte-identical on every host.
 - **Leaving the host-survey reads unlisted (or allowing them) instead of denying**: no capability is at stake either way
   (DAC + `ai_tools_t` decide), but "unlisted" does not mean "prompted" — the harness's safe-read analysis auto-approves
-  them silently (see "Asks first"), and allowing them would make that silence official. Only a deny keeps
+  them silently (see [Unlisted](#unlisted)), and allowing them would make that silence official. Only a deny keeps
   reconnaissance-shaped queries operator-mediated, by forcing the agent to ask in conversation.
 
 ## Deferred

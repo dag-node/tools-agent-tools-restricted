@@ -162,12 +162,13 @@ and the confined domain refuse those already, so a row would buy a message and n
 that does **not** divide that way — each of its commands succeeds — so a row is the only thing standing
 between the session and the command. **The two agents arrive there from opposite defaults, as this project configures
 each**, and the comparison is worth stating in those terms rather than as attended against unattended. claude-code ships
-with auto mode off (`disableAutoMode`, [claude-settings](claude-settings.rule.md)), so it asks before a command it is
-not configured to allow; its deny entry is needed because the harness auto-approves a **safe read** without asking,
-and a host-survey command reads as one. Codex is pinned to `allowed_approval_policies = ["never"]`, so it asks only
-about a command a requirements rule marks `prompt`, and the shipped rules mark none — interactive or `codex exec` alike
-— so the table is the whole of its per-command mediation. An agent that needs one of these raises it in the session
-with its reasoning, and the operator runs it.
+in `default` mode (`permissions.defaultMode`, [claude-settings](claude-settings.rule.md)), so it asks about a command it
+is not configured to allow, and in auto mode its classifier runs or blocks one; its deny entry is needed because
+the harness auto-approves a **safe read** without asking in either mode, and a host-survey command reads as one. Codex
+is pinned to `allowed_approval_policies = ["never"]`, so it asks only about a command a requirements rule marks
+`prompt`, and the shipped rules mark none — interactive or `codex exec` alike — so the table is the whole of its
+per-command mediation. An agent that needs one of these raises it in the session with its reasoning, and the operator
+runs it.
 
 **The table is a narrower instrument than claude-code's, not a stronger one.** A row that matches refuses, on either
 agent; what differs is how much a row matches, and the exact-prefix grammar this section describes next catches **less**
