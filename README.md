@@ -6,7 +6,7 @@ AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg)](L
 [![Platform: EL 9 | EL 10 | Fedora
 44](https://img.shields.io/badge/platform-EL%209%20%7C%20EL%2010%20%7C%20Fedora%2044-blue.svg)](#requirements)
 [![Website:
-tools.dagnode.com](https://img.shields.io/badge/website-tools.dagnode.com-blue.svg)](https://tools.dagnode.com/agents)
+tools.dagnodes.org](https://img.shields.io/badge/website-tools.dagnodes.org-blue.svg)](https://tools.dagnodes.org/agents)
 
 **Confine coding agents to a locked-down system account — so they never inherit
 your keys, sudo rights, or secrets.**
@@ -294,7 +294,7 @@ in [docs/install/from-source.md](docs/install/from-source.md).
 ## Community
 
 - **Project website** —
-  [tools.dagnode.com/agents](https://tools.dagnode.com/agents).
+  [tools.dagnodes.org/agents](https://tools.dagnodes.org/agents).
 - **Bugs and feature requests** — [GitHub
   Issues](https://github.com/dag-node/tools-agent-tools-restricted/issues).
   The templates ask for the environment details and journald excerpts that make

@@ -16,7 +16,7 @@ Please report suspected vulnerabilities privately:
 
 * [GitHub private vulnerability
   reporting](https://github.com/dag-node/tools-agent-tools-restricted/security/advisories/new).
-* Alternatively, email **[tools@dagnode.com](mailto:tools@dagnode.com)**
+* Alternatively, email **[tools@dagnodes.org](mailto:tools@dagnodes.org)**
   with the subject prefix `[SECURITY]`.
 
 Do not include vulnerability details in public issues or pull requests.
