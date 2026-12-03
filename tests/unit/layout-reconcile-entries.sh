@@ -131,7 +131,7 @@ layout_fixture_has_observation "${out}" refused "${LINK}" type && [[ "${out}" ==
     && pass "a dangling link is refused" || fail "dangling: $(layout_fixture_brief "${out}")"
 ln -sfn /dev/null "${LINK}"
 # Type mismatch, both ways, and the rows under a replaced directory refused unread.
-KEYS="${fixture_root}/usr/local/lib/ai-tools/keys"; ASC="${KEYS}/dag-node-package-signing.asc"
+KEYS="${fixture_root}/usr/local/lib/ai-tools/keys"; ASC="${KEYS}/dagnodes-package-signing.asc"
 rm "${ASC}"; mkdir "${ASC}"
 out="$(layout_fixture_reconcile)"
 layout_fixture_has_observation "${out}" refused "${ASC}" type && [[ -d "${ASC}" ]] && pass "a directory where a file belongs is refused and left" || fail "dir for file: $(layout_fixture_brief "${out}")"

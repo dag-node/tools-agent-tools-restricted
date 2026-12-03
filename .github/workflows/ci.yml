@@ -88,7 +88,7 @@ jobs:
           shellcheck install.sh
 
   # The typesafe integration's decide command is vendored from a signed release of
-  # dag-node/typesafe-client-js, whose own CI runs the command's suite. This job re-derives the
+  # dagnodes/typesafe-client-js, whose own CI runs the command's suite. This job re-derives the
   # committed modules from that release: it downloads the tarball tools/generators/typesafe-client.pin
   # names, checks its signature and the tag's against the fingerprints the generator pins, and fails
   # unless every committed module matches the release. A module edited here, or a pin edited to match
@@ -107,7 +107,7 @@ jobs:
 
   # Base's asset-set validator (assets.lib.sh) enforces a subset of format 1 under the publisher's rule ids. This job
   # fetches the two releases tools/lib holds pins for, checks each archive against its pin, the release's own sha256
-  # and its signature by the dag-node package-signing key base ships, and runs the validator over every conformance
+  # and its signature by the dagnodes package-signing key base ships, and runs the validator over every conformance
   # fixture of a rule base enforces: each must report that rule alone, and every pass fixture no finding. A rule base
   # reads differently from the publisher fails here, and so does a pin whose sha256 or signature does not hold.
   assets-conformance:
@@ -405,7 +405,7 @@ jobs:
           retention-days: 14
 
   # Release tags publish. The channel follows the tag, never the branch: vX.Y.Z -> GitHub
-  # Release + rpm.dagnode.com, vX.Y.Z-rc.N -> GitHub prerelease only, and an rc is the proof of a
+  # Release + pkgs.dagnodes.org, vX.Y.Z-rc.N -> GitHub prerelease only, and an rc is the proof of a
   # pipeline change. Process contract: docs/development/release.md. Runs on a v*.*.* tag alone,
   # never on pull_request or workflow_dispatch, and reads its secrets from the `release`
   # environment, whose deployment policy allows such a tag and nothing else: a fork PR or a
@@ -423,7 +423,7 @@ jobs:
     env:
       # The dist tags this job builds, signs, and publishes, one per served distribution; each names
       # a `make rpmbase-<tag>` target and an rpm-selftest matrix entry, so a tag listed here has passed the selftest
-      # on this commit before the release job starts. dag-node/rpm routes each package into its served tree by this tag
+      # on this commit before the release job starts. dagnodes/pkgs routes each package into its served tree by this tag
       # (.el9 -> el/9, .fc44 -> fedora/44).
       RPM_DIST_TAGS: el9 el10 fc44
     steps:
@@ -470,10 +470,10 @@ jobs:
       # Validate the release prerequisites BEFORE building or publishing anything, so a
       # misconfigured secret fails the job before any artifact ships -- rather than after the
       # GitHub Release is already public, where a hard failure only strands a half-published
-      # release. Signing is MANDATORY: every published RPM must carry a verifiable dag-node
+      # release. Signing is MANDATORY: every published RPM must carry a verifiable dagnodes
       # signature, so a missing or unusable secret fails the release here instead of shipping
       # unsigned. This step proves the key imports with a usable secret, is the org signing key,
-      # and the dispatch token reaches dag-node/rpm; the passphrase and the full rpmsign+verify chain
+      # and the dispatch token reaches dagnodes/pkgs; the passphrase and the full rpmsign+verify chain
       # are proven by the real in-container selftest, which also runs before anything is built or
       # published.
       - name: Preflight release prerequisites
@@ -481,11 +481,11 @@ jobs:
           GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
           GPG_SIGNING_PASSPHRASE: ${{ secrets.GPG_SIGNING_PASSPHRASE }}
           RPM_REPO_DISPATCH_TOKEN: ${{ secrets.RPM_REPO_DISPATCH_TOKEN }}
-          # The org signing key, pinned by its PRIMARY fingerprint -- the one rpm.dagnode.com serves
+          # The org signing key, pinned by its PRIMARY fingerprint -- the one pkgs.dagnodes.org serves
           # and docs/rpm-packaging.md publishes. A subkey rotation keeps the primary, so this pin
           # survives one; a different primary is a different key, and a planned primary rotation
           # changes this line in the same reviewed change.
-          ORG_SIGNING_PRIMARY_FPR: 67F42DC18BF764B42D82F14256D2F802CF9832E4
+          ORG_SIGNING_PRIMARY_FPR: DA96EBDF01A6A635B1B4C28E4979D56134061DC2
         run: |
           [[ "$(wc -l < /proc/swaps)" == 1 ]] \
             || { echo "::error::/proc/swaps lists a swap device or cannot be read; the signing key is imported only while swap is off"; exit 1; }
@@ -497,7 +497,7 @@ jobs:
           [[ -n "${GPG_SIGNING_PASSPHRASE}" ]] \
             || { echo "::error::GPG_SIGNING_PASSPHRASE is empty: the release environment holds no secret of that name. Set the signing subkey's passphrase: gh secret set GPG_SIGNING_PASSPHRASE --env release -R ${GITHUB_REPOSITORY}"; exit 1; }
           [[ -n "${RPM_REPO_DISPATCH_TOKEN}" ]] \
-            || { echo "::error::RPM_REPO_DISPATCH_TOKEN is empty: the release environment holds no secret of that name. Set a fine-grained token with contents: write on dag-node/rpm, which the publish to rpm.dagnode.com dispatches with: gh secret set RPM_REPO_DISPATCH_TOKEN --env release -R ${GITHUB_REPOSITORY}"; exit 1; }
+            || { echo "::error::RPM_REPO_DISPATCH_TOKEN is empty: the release environment holds no secret of that name. Set a fine-grained token with contents: write on dagnodes/pkgs, which the publish to pkgs.dagnodes.org dispatches with: gh secret set RPM_REPO_DISPATCH_TOKEN --env release -R ${GITHUB_REPOSITORY}"; exit 1; }
           # The container stdin protocol reads the passphrase as the first line; a multi-line
           # value would silently truncate there and corrupt the key read that follows.
           [[ "${GPG_SIGNING_PASSPHRASE}" != *$'\n'* ]] \
@@ -523,18 +523,18 @@ jobs:
           # State the imported key's identity -- fingerprints are public, the served key file
           # carries them -- and refuse any key but the pinned one before a single RPM is signed
           # with it. Signed by another key, the RPMs would pass the runner's self-consistent
-          # re-verify and publish, and dag-node/rpm would then drop them as not the org key's,
+          # re-verify and publish, and dagnodes/pkgs would then drop them as not the org key's,
           # behind a tag that cannot move.
           have="$(awk -F: '$1=="fpr"{print $10; exit}' <<<"${secret_listing}")"
           echo "imported signing key: primary ${have}"
           GNUPGHOME="${gnupghome}" gpg --batch --with-colons --list-keys "${have}" | awk -F: '$1=="sub"{s=1; next} $1=="fpr" && s {print "  subkey " $10; s=0}'
           [[ "${have}" == "${ORG_SIGNING_PRIMARY_FPR}" ]] \
-            || { echo "::error::GPG_SIGNING_KEY is key ${have}, not the org signing key ${ORG_SIGNING_PRIMARY_FPR} whose public part rpm.dagnode.com serves. A different primary is a different key, not a rotation: set the export of the org key's signing subkey. A planned primary rotation changes ORG_SIGNING_PRIMARY_FPR in this workflow in the same change"; exit 1; }
+            || { echo "::error::GPG_SIGNING_KEY is key ${have}, not the org signing key ${ORG_SIGNING_PRIMARY_FPR} whose public part pkgs.dagnodes.org serves. A different primary is a different key, not a rotation: set the export of the org key's signing subkey. A planned primary rotation changes ORG_SIGNING_PRIMARY_FPR in this workflow in the same change"; exit 1; }
 
           # Surface the HTTP status so an operator can tell a bad token (401) from a missing
           # grant/repo (403/404) at a glance -- gh prints "(HTTP NNN)" on stderr.
-          if ! resp="$(GH_TOKEN="${RPM_REPO_DISPATCH_TOKEN}" gh api repos/dag-node/rpm --jq .full_name 2>&1)"; then
-            echo "::error::RPM_REPO_DISPATCH_TOKEN cannot read dag-node/rpm: ${resp}. The token is invalid, expired, or lacks access. Create a fine-grained token with contents: write on dag-node/rpm and set it: gh secret set RPM_REPO_DISPATCH_TOKEN --env release -R ${GITHUB_REPOSITORY}"
+          if ! resp="$(GH_TOKEN="${RPM_REPO_DISPATCH_TOKEN}" gh api repos/dagnodes/pkgs --jq .full_name 2>&1)"; then
+            echo "::error::RPM_REPO_DISPATCH_TOKEN cannot read dagnodes/pkgs: ${resp}. The token is invalid, expired, or lacks access. Create a fine-grained token with contents: write on dagnodes/pkgs and set it: gh secret set RPM_REPO_DISPATCH_TOKEN --env release -R ${GITHUB_REPOSITORY}"
             exit 1
           fi
 
@@ -652,15 +652,15 @@ jobs:
             || { echo "::error::gpg could not list the imported secret keys"; exit 1; }
           fpr="$(awk -F: '$1 == "fpr" { print $10; exit }' <<<"${secret_listing}")"
           [[ -n "${fpr}" ]] || { echo "::error::no secret key after import"; exit 1; }
-          GNUPGHOME="${gnupghome}" gpg --batch --armor --export "${fpr}" > dist-rpms/RPM-GPG-KEY-dag-node
-          [[ -s dist-rpms/RPM-GPG-KEY-dag-node ]] || { echo "::error::exported public key is empty"; exit 1; }
+          GNUPGHOME="${gnupghome}" gpg --batch --armor --export "${fpr}" > dist-rpms/RPM-GPG-KEY-dagnodes-org
+          [[ -s dist-rpms/RPM-GPG-KEY-dagnodes-org ]] || { echo "::error::exported public key is empty"; exit 1; }
 
           # Verify against a throwaway rpmdb seeded only with the exported key. Require a validating
           # signature LINE (`rpmkeys -Kv`), not just a zero exit -- an unsigned package exits 0.
           # The output is captured whole before it is searched, as sign-rpms.sh's verify_signatures
           # does (ref-section-d9x2).
           verifydb="$(mktemp -d)"
-          rpmkeys --dbpath "${verifydb}" --import dist-rpms/RPM-GPG-KEY-dag-node
+          rpmkeys --dbpath "${verifydb}" --import dist-rpms/RPM-GPG-KEY-dagnodes-org
           for tag in ${RPM_DIST_TAGS}; do
             # The per-tag glob must match: a tag whose sign step produced no file is a release
             # with a distribution missing, and the inner loop would pass it by in silence.
@@ -679,12 +679,12 @@ jobs:
       # (see the upload step); a per-distribution zip removes the "which files go together"
       # ambiguity that creates -- `dnf install ./*.rpm` after unzipping is then unambiguous
       # by construction, since each archive holds exactly one distribution's packages. The
-      # runner-exported public key (dist-rpms/RPM-GPG-KEY-dag-node) rides inside each zip too, so an
-      # operator imports it and installs from one archive offline; rpm.dagnode.com serves it too.
+      # runner-exported public key (dist-rpms/RPM-GPG-KEY-dagnodes-org) rides inside each zip too, so an
+      # operator imports it and installs from one archive offline; pkgs.dagnodes.org serves it too.
       - name: Bundle per-distribution zip archives
         run: |
           for tag in ${RPM_DIST_TAGS}; do
-            (cd "dist-rpms/${tag}" && zip -j "../ai-tools-${tag}-${GITHUB_REF_NAME}.zip" ./*.rpm ../RPM-GPG-KEY-dag-node)
+            (cd "dist-rpms/${tag}" && zip -j "../ai-tools-${tag}-${GITHUB_REF_NAME}.zip" ./*.rpm ../RPM-GPG-KEY-dagnodes-org)
           done
 
       # Uploaded before the publish steps, so a failed publish still leaves the verified RPMs
@@ -702,8 +702,8 @@ jobs:
           PRERELEASE: ${{ steps.relmode.outputs.prerelease }}
         run: |
           # Attach the runner-exported public key too, so a manual download can verify without
-          # reaching rpm.dagnode.com. It was produced + checked in the verify step.
-          assets=(dist-rpms/RPM-GPG-KEY-dag-node)
+          # reaching pkgs.dagnodes.org. It was produced + checked in the verify step.
+          assets=(dist-rpms/RPM-GPG-KEY-dagnodes-org)
           for tag in ${RPM_DIST_TAGS}; do
             assets+=("dist-rpms/ai-tools-${tag}-${GITHUB_REF_NAME}.zip" dist-rpms/"${tag}"/*.rpm)
           done
@@ -721,30 +721,30 @@ jobs:
             gh release create "${GITHUB_REF_NAME}" "${flags[@]}" "${assets[@]}"
           fi
 
-      # Notify the central dag-node/rpm repository to rebuild and publish the signed DNF repo at
-      # rpm.dagnode.com from this release. That repo owns the single publish pipeline (createrepo_c
+      # Notify the central dagnodes/pkgs repository to rebuild and publish the signed DNF repo at
+      # pkgs.dagnodes.org from this release. That repo owns the single publish pipeline (createrepo_c
       # + repomd.xml signing + GitHub Pages deploy) and serializes concurrent project releases, so
       # this project never writes the repo directly -- it triggers the pipeline via repository_dispatch
       # (a workflow_call reusable workflow cannot own another repo's Pages deploy: it runs in the
       # caller's context). The token (a fine-grained PAT/App token with contents:write on
-      # dag-node/rpm, a secret of the release environment) is required and already vetted in
+      # dagnodes/pkgs, a secret of the release environment) is required and already vetted in
       # preflight, so this step only handles a transient dispatch failure.
-      # Final tags only: dag-node/rpm serves ^vX.Y.Z$ tags, so notifying on an `-rc` tag would
+      # Final tags only: dagnodes/pkgs serves ^vX.Y.Z$ tags, so notifying on an `-rc` tag would
       # rebuild the repo just to drop the RC. RCs ship as GitHub prerelease assets.
-      - name: Notify central RPM repository (rpm.dagnode.com)
+      - name: Notify central RPM repository (pkgs.dagnodes.org)
         if: ${{ !contains(github.ref_name, '-') }}
         env:
           GH_TOKEN: ${{ secrets.RPM_REPO_DISPATCH_TOKEN }}
         run: |
           # Preflight already vetted the token, so a failure here is transient (a registry blip on
-          # dag-node/rpm's side). Retry with backoff rather than degrading to a hand-built dispatch.
+          # dagnodes/pkgs's side). Retry with backoff rather than degrading to a hand-built dispatch.
           # If it still fails, fail the job: the release is idempotent (see Create GitHub Release),
           # so re-running this workflow re-fires the notify and completes the publish -- no manual
           # step.
           attempts=5
           for attempt in $(seq 1 "${attempts}"); do
             # -f sends each value as the string it is; -F would read a value starting with @ as a file name.
-            if gh api "repos/dag-node/rpm/dispatches" \
+            if gh api "repos/dagnodes/pkgs/dispatches" \
                   -f "event_type=publish-rpm" \
                   -f "client_payload[project]=${GITHUB_REPOSITORY}" \
                   -f "client_payload[tag]=${GITHUB_REF_NAME}"; then
@@ -755,5 +755,5 @@ jobs:
               sleep $((attempt * 10))
             fi
           done
-          echo "::error::publish-notify to dag-node/rpm failed after ${attempts} attempts -- re-run this workflow to retry (the release is idempotent, so nothing is duplicated)." >&2
+          echo "::error::publish-notify to dagnodes/pkgs failed after ${attempts} attempts -- re-run this workflow to retry (the release is idempotent, so nothing is duplicated)." >&2
           exit 1

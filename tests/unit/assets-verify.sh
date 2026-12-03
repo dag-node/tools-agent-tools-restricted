@@ -113,18 +113,18 @@ while IFS='|' read -r item want why; do
     got=0; ai_tools_assets_verify__is_valid_signer_fingerprint "${item}" || got=$?
     if [[ "${got}" == "${want}" ]]; then pass "signer: ${why}"; else fail "signer: ${why} -> got ${got}, want ${want}"; fi
 done <<'EOF'
-openpgp:67F42DC18BF764B42D82F14256D2F802CF9832E4|0|openpgp: and 40 hex digits
-openpgp:67f42dc18bf764b42d82f14256d2f802cf9832e4|0|lower-case hex
-67F42DC18BF764B42D82F14256D2F802CF9832E4|1|no type prefix
-openpgp:67F42DC18BF764B42D82F14256D2F802CF9832E|1|39 digits
-x509:67F42DC18BF764B42D82F14256D2F802CF9832E4|1|a type this release does not define
+openpgp:DA96EBDF01A6A635B1B4C28E4979D56134061DC2|0|openpgp: and 40 hex digits
+openpgp:da96ebdf01a6a635b1b4c28e4979d56134061dc2|0|lower-case hex
+DA96EBDF01A6A635B1B4C28E4979D56134061DC2|1|no type prefix
+openpgp:DA96EBDF01A6A635B1B4C28E4979D56134061DC|1|39 digits
+x509:DA96EBDF01A6A635B1B4C28E4979D56134061DC2|1|a type this release does not define
 EOF
 
 # ── The shipped keyring and bindings agree with each other ────────────────────────────────────────
 # The deployed artifacts, read as data: each shipped binding names the primary of the key the shipped keyring holds,
 # and the keyring is the dearmored form of the armored key beside it. The fingerprint is computed from the key packet
 # (RFC 4880 v4: SHA-1 over 0x99, a two-byte length and the packet body), so the check does not need gpg.
-readonly SHIPPED_KEY=/usr/local/lib/ai-tools/keys/dag-node-package-signing
+readonly SHIPPED_KEY=/usr/local/lib/ai-tools/keys/dagnodes-package-signing
 readonly SHIPPED_BINDINGS=/usr/local/lib/ai-tools/assets-bindings.d
 if [[ -r "${SHIPPED_KEY}.asc" && -r "${SHIPPED_KEY}.gpg" && -d "${SHIPPED_BINDINGS}" ]]; then
     ai_tools_openpgp__write_binary_keyring "${SHIPPED_KEY}.asc" "${TESTDIR}/shipped.gpg"

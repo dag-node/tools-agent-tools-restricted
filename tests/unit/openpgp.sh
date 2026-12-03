@@ -38,12 +38,12 @@ while IFS='|' read -r item want why; do
     got=0; ai_tools_openpgp__is_valid_fingerprint "${item}" || got=$?
     if [[ "${got}" == "${want}" ]]; then pass "fingerprint: ${why}"; else fail "fingerprint: ${why} -> got ${got}, want ${want}"; fi
 done <<'EOF'
-67F42DC18BF764B42D82F14256D2F802CF9832E4|0|40 hex digits
-67f42dc18bf764b42d82f14256d2f802cf9832e4|0|lower-case hex
-67F42DC18BF764B42D82F14256D2F802CF9832E|1|39 digits
-67F42DC18BF764B42D82F14256D2F802CF9832E41|1|41 digits
-67F42DC18BF764B42D82F14256D2F802CF9832EG|1|a digit that is not hex
-openpgp:67F42DC18BF764B42D82F14256D2F802CF9832E4|1|the openpgp: type prefix
+DA96EBDF01A6A635B1B4C28E4979D56134061DC2|0|40 hex digits
+da96ebdf01a6a635b1b4c28e4979d56134061dc2|0|lower-case hex
+DA96EBDF01A6A635B1B4C28E4979D56134061DC|1|39 digits
+DA96EBDF01A6A635B1B4C28E4979D56134061DC21|1|41 digits
+DA96EBDF01A6A635B1B4C28E4979D56134061DCG|1|a digit that is not hex
+openpgp:DA96EBDF01A6A635B1B4C28E4979D56134061DC2|1|the openpgp: type prefix
 |1|the empty string
 EOF
 
@@ -88,7 +88,7 @@ fi
 # One primary, one signing subkey, and the fields gpgv prints around them. VALIDSIG carries ten fields after its
 # keyword: the signing key, three dates, the signature version, a reserved field, the algorithms, the class,
 # and the primary.
-readonly PRIMARY=67F42DC18BF764B42D82F14256D2F802CF9832E4
+readonly PRIMARY=DA96EBDF01A6A635B1B4C28E4979D56134061DC2
 readonly SUBKEY=0123456789ABCDEF0123456789ABCDEF01234567
 validsig_fields() { printf '%s 2026-10-17 1760659200 0 4 0 1 10 00 %s' "$1" "$2"; }
 
@@ -106,7 +106,7 @@ stream() {
                 KEY_CONSIDERED)  fields="${PRIMARY} 0" ;;
                 KEYEXPIRED)      fields="1760745600" ;;
                 SIG_ID)          fields="FgOT0CS1vWXl0Tp8z3c8pkZEh4o 2026-10-17 1760659200" ;;
-                GOODSIG|BADSIG|EXPSIG|EXPKEYSIG|REVKEYSIG) fields="56D2F802CF9832E4 ai-tools test <acme@acme.example>" ;;
+                GOODSIG|BADSIG|EXPSIG|EXPKEYSIG|REVKEYSIG) fields="4979D56134061DC2 ai-tools test <acme@acme.example>" ;;
                 VALIDSIG)        fields="$(validsig_fields "${PRIMARY}" "${PRIMARY}")" ;;
                 ERRSIG)          fields="0011223344556677 1 10 00 1760659200 9 -" ;;
                 NO_PUBKEY)       fields="0011223344556677" ;;
@@ -194,7 +194,7 @@ expect "KEYEXPIRED beside a good signature leaves it good" 0 "${PRIMARY}" "${PRI
     "$(stream NEWSIG KEY_CONSIDERED KEYEXPIRED SIG_ID KEY_CONSIDERED GOODSIG VALIDSIG)"
 expect "the empty stream at exit 0" 2 - - 0 1 ""
 expect "a line that spells a keyword without the [GNUPG:] prefix is ignored" 0 "${PRIMARY}" "${PRIMARY}" 0 1 \
-    "BADSIG 56D2F802CF9832E4 not a status line"$'\n'"gpgv: [GNUPG:] REVKEYSIG quoted"$'\n'"${CONTROL}"
+    "BADSIG 4979D56134061DC2 not a status line"$'\n'"gpgv: [GNUPG:] REVKEYSIG quoted"$'\n'"${CONTROL}"
 expect "a key status that is neither 1 nor 2" 2 - - 0 0 "${CONTROL}"
 
 # The exit-status argument on CONTROL: a process exit status alone, with stderr empty, since the defect a value outside

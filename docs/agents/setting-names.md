@@ -3,7 +3,7 @@
 [Agents](index.md) · [Claude Code](claude-code.md) · [Codex](codex.md) ·
 **Setting names** — [all docs](../index.md)
 
-Six settings across the two agents whose names cheerfully announce the opposite
+The settings across the two agents whose names cheerfully announce the opposite
 of what they do here. What each one really means, and the single rule
 that quietly decodes all of them.
 
@@ -26,7 +26,7 @@ describes who Codex bothers to ask, not what it is allowed to touch. Each name
 is the vendor's label for the vendor's own internal layer — and that layer is
 not the one protecting your machine.
 
-## The rule that decodes all six
+## The rule that decodes all of them
 
 **Every one of these names describes the agent's own internal layer. None
 of them describes the boundary.**
@@ -43,7 +43,7 @@ Each of them answers one question: what does the agent do. [The boundary,
 and what is out of scope](../about/scope.md) is the page that answers the other
 one, about reach.
 
-## The six
+## The settings
 
 | Setting | Reads as | Means here |
 |---|---|---|
@@ -51,7 +51,6 @@ one, about reach.
 | `approval: never` (Codex) | no command is ever approved | Codex asks you about a command only where a rule in its requirements marks it `prompt`, and the shipped rules mark none. Maximally permissive inside its layer, not restrictive. The refused-command table is what mediates instead. |
 | `read-only` in `allowed_sandbox_modes` (Codex) | sessions may run read-only | It is listed because Codex refuses the whole list without it. A session that selects it still lands on the managed default. |
 | `decision = "forbidden"` (Codex) | one of several outcomes, some of them permissive | A rule takes `forbidden` or `prompt`, with `allow` absent from the grammar, so the table can only narrow a session and no row anywhere can grant anything. |
-| `disableAutoMode: "disable"` (Claude Code) | a double negative — auto mode disabled, or the disabling itself disabled? | Auto mode is off. It is removed from the `Shift+Tab` cycle and `--permission-mode auto` is rejected, so auto mode cannot approve an action in your place. It does not cover `bypassPermissions`, which stays your choice. |
 | `permissions.deny` on `ps`, `df`, `id`, `rpm` (Claude Code) | these commands are dangerous | They are ordinary and they succeed. They are denied because the harness auto-approves safe reads silently, and `deny` is the one layer that overrides that silence. |
 
 ## Why `danger-full-access` is the safe choice here

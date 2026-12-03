@@ -47,7 +47,7 @@ at that path wins and is reported rather than replaced.
 
 **Skills and subagents come from asset sets, in one copy for every agent.**
 A set, such
-as [`core`](https://github.com/dag-node/ai-tools-assets/tree/develop/sets/core),
+as [`core`](https://github.com/dagnodes/ai-tools-assets/tree/develop/sets/core),
 is a signed package; installing it does not change what any session loads until
 you enable its assets, which links each one under `/opt/ai-tools`
 and into every enabled agent:

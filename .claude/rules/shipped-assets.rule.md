@@ -5,7 +5,7 @@ paths:
   - "src/usr/local/lib/ai-tools/assets.lib.sh"
   - "src/usr/local/lib/ai-tools/assets-verify.lib.sh"
   - "src/usr/local/lib/ai-tools/assets-bindings.d/**"
-  - "src/usr/local/lib/ai-tools/keys/dag-node-package-signing.asc"
+  - "src/usr/local/lib/ai-tools/keys/dagnodes-package-signing.asc"
 ---
 
 # Shipped assets: shared skills, subagents, and the orientation text
@@ -197,7 +197,7 @@ Each row's subject-type follows the policy [ref-section-u5t7](records.rule.md#re
 
 ### Verifying a set (`assets-verify.lib.sh`)
 
-An asset set reaches a host as a signed package of `dag-node/ai-tools-assets` (or a publisher built on the same tools),
+An asset set reaches a host as a signed package of `dagnodes/ai-tools-assets` (or a publisher built on the same tools),
 installed under `/usr/share/ai-tools-assets/<set>/` with the inventory `SHA256SUMS` its build wrote and the signature
 `SHA256SUMS.asc` its release made. The resolver that links a set's assets into the view calls
 `ai_tools_assets_verify__verify_set <set-directory> <set-name>` as root before it reads a file of the set, and does not
@@ -212,21 +212,21 @@ What may sign a set is a **binding**, one root-owned file per set name, `<set>.c
 under `/usr/local/lib/ai-tools/assets-bindings.d/` (shipped by base) or `/etc/ai-tools/assets-bindings.d/` (the
 operator's, for a set of another publisher), in the shared `KEY=value` grammar ([providers](providers.rule.md)) and read
 as data: `set`, `signers` (typed primary fingerprints) and `keyring` (the binary keyring `gpgv` reads), and a line
-outside those keys refuses the binding. Base ships the bindings `core` and `ai-tools`, both naming the dag-node
-package-signing primary — the key `rpm.dagnode.com` serves and the key that signs this project's own RPMs, so one trust
-anchor covers the package and the sets it reads — and the keyring `keys/dag-node-package-signing.gpg`, which the spec's
-`%install` and `install.sh` write from the armored key beside it with `ai_tools_openpgp__write_binary_keyring`
-(`openpgp.lib.sh`). The signer is asserted against `gpgv`'s `VALIDSIG` primary, so a keyring swapped for another valid
-key is refused, as is a signature by a key the keyring holds but no binding names. The signature's status comes
-from `gpgv`'s status lines through `ai_tools_openpgp__evaluate_gpgv_status`: a signature by a key the keyring holds
-as expired or revoked and an expired signature are refused at `1`, which `gpgv`'s exit status of `0` does not show,
-and a signature file holding more than one signature at `2`, unless one of them is refused at `1`. Every path of a set,
-listed in the inventory or found by the walk, is held to `ai_tools_conf__is_portable_name_valid`
-([providers](providers.rule.md)) component by component. The directory, each binding and the keyring are `644 root:root`
-under `755 root:root` and must pass `ai_tools_conf__is_trusted`, file and directory both, or the set is unverified:
-the sandbox account cannot change what signs a set, which `tests/boundary/assets.sh` asserts from that account's
-vantage, while `tests/unit/assets-verify.sh` drives every refusal over a set signed in the run by a throwaway key,
-through the root-only hook `AI_TOOLS_ASSETS_BINDINGS_DIR`.
+outside those keys refuses the binding. Base ships the bindings `core` and `ai-tools`, both naming the dagnodes
+package-signing primary — the key `pkgs.dagnodes.org` serves and the key that signs this project's own RPMs, so one
+trust anchor covers the package and the sets it reads — and the keyring `keys/dagnodes-package-signing.gpg`,
+which the spec's `%install` and `install.sh` write from the armored key beside it
+with `ai_tools_openpgp__write_binary_keyring` (`openpgp.lib.sh`). The signer is asserted against `gpgv`'s `VALIDSIG`
+primary, so a keyring swapped for another valid key is refused, as is a signature by a key the keyring holds but no
+binding names. The signature's status comes from `gpgv`'s status lines through `ai_tools_openpgp__evaluate_gpgv_status`:
+a signature by a key the keyring holds as expired or revoked and an expired signature are refused at `1`, which `gpgv`'s
+exit status of `0` does not show, and a signature file holding more than one signature at `2`, unless one of them is
+refused at `1`. Every path of a set, listed in the inventory or found by the walk, is held
+to `ai_tools_conf__is_portable_name_valid` ([providers](providers.rule.md)) component by component. The directory, each
+binding and the keyring are `644 root:root` under `755 root:root` and must pass `ai_tools_conf__is_trusted`, file
+and directory both, or the set is unverified: the sandbox account cannot change what signs a set,
+which `tests/boundary/assets.sh` asserts from that account's vantage, while `tests/unit/assets-verify.sh` drives every
+refusal over a set signed in the run by a throwaway key, through the root-only hook `AI_TOOLS_ASSETS_BINDINGS_DIR`.
 
 `ai_tools_assets_verify__find_binding` decides which file binds a name: the shipped file where one exists, else
 the operator's, so an operator binding cannot add a signer to `core` or `ai-tools`, and a set name that has no shipped

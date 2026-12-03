@@ -1167,8 +1167,8 @@ do_summary() {
     _chk /usr/local/lib/ai-tools/assets-verify.lib.sh
     _chk /usr/local/lib/ai-tools/assets.lib.sh
     _chk /usr/local/lib/ai-tools/keys/claude-code.asc
-    _chk /usr/local/lib/ai-tools/keys/dag-node-package-signing.asc
-    _chk /usr/local/lib/ai-tools/keys/dag-node-package-signing.gpg
+    _chk /usr/local/lib/ai-tools/keys/dagnodes-package-signing.asc
+    _chk /usr/local/lib/ai-tools/keys/dagnodes-package-signing.gpg
     _chk /usr/local/lib/ai-tools/assets-bindings.d/core.conf
     _chk /usr/local/lib/ai-tools/assets-bindings.d/ai-tools.conf
     _chk /usr/local/lib/ai-tools/conf.lib.sh
@@ -1876,7 +1876,7 @@ do_install() {
         /usr/local/lib/ai-tools/keys/claude-code.asc
 
     # Set verifier: proves an installed asset set is the one its publisher signed, against the keyring
-    # ai_tools_openpgp__write_binary_keyring writes here from the dag-node package-signing key, as the spec's %install
+    # ai_tools_openpgp__write_binary_keyring writes here from the dagnodes package-signing key, as the spec's %install
     # writes it, and a root-owned binding per set name that pins the signer's primary. Read by root alone (the assets
     # resolver); 644 root:root like the other libraries, no secrets, no tokens.
     log "/usr/local/lib/ai-tools/assets-verify.lib.sh"
@@ -1889,18 +1889,18 @@ do_install() {
     install -o root -g root -m 644 \
         "${SCRIPT_DIR}/src/usr/local/lib/ai-tools/assets.lib.sh" \
         /usr/local/lib/ai-tools/assets.lib.sh
-    log "/usr/local/lib/ai-tools/keys/dag-node-package-signing.asc"
+    log "/usr/local/lib/ai-tools/keys/dagnodes-package-signing.asc"
     install -o root -g root -m 644 \
-        "${SCRIPT_DIR}/src/usr/local/lib/ai-tools/keys/dag-node-package-signing.asc" \
-        /usr/local/lib/ai-tools/keys/dag-node-package-signing.asc
-    log "/usr/local/lib/ai-tools/keys/dag-node-package-signing.gpg"
+        "${SCRIPT_DIR}/src/usr/local/lib/ai-tools/keys/dagnodes-package-signing.asc" \
+        /usr/local/lib/ai-tools/keys/dagnodes-package-signing.asc
+    log "/usr/local/lib/ai-tools/keys/dagnodes-package-signing.gpg"
     _keyring="$(mktemp)"
     bash -c '. "$1" && ai_tools_openpgp__write_binary_keyring "$2" "$3"' _ \
         "${SCRIPT_DIR}/src/usr/local/lib/ai-tools/openpgp.lib.sh" \
-        "${SCRIPT_DIR}/src/usr/local/lib/ai-tools/keys/dag-node-package-signing.asc" \
+        "${SCRIPT_DIR}/src/usr/local/lib/ai-tools/keys/dagnodes-package-signing.asc" \
         "${_keyring}" \
         || { rm -f "${_keyring}"; die "the package-signing key did not dearmor into a keyring"; }
-    install -o root -g root -m 644 "${_keyring}" /usr/local/lib/ai-tools/keys/dag-node-package-signing.gpg
+    install -o root -g root -m 644 "${_keyring}" /usr/local/lib/ai-tools/keys/dagnodes-package-signing.gpg
     rm -f "${_keyring}"
     log "/usr/local/lib/ai-tools/assets-bindings.d"
     install -o root -g root -d -m 755 /usr/local/lib/ai-tools/assets-bindings.d

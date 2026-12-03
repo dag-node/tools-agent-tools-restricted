@@ -1,12 +1,12 @@
 # Agent Tools Restricted
 
-[![CI](https://github.com/dag-node/tools-agent-tools-restricted/actions/workflows/ci.yml/badge.svg)](https://github.com/dag-node/tools-agent-tools-restricted/actions/workflows/ci.yml)
+[![CI](https://github.com/dagnodes/tools-agent-tools-restricted/actions/workflows/ci.yml/badge.svg)](https://github.com/dagnodes/tools-agent-tools-restricted/actions/workflows/ci.yml)
 [![License:
 AGPL-3.0-only](https://img.shields.io/badge/license-AGPL--3.0--only-blue.svg)](LICENSE)
 [![Platform: EL 9 | EL 10 | Fedora
 44](https://img.shields.io/badge/platform-EL%209%20%7C%20EL%2010%20%7C%20Fedora%2044-blue.svg)](#requirements)
 [![Website:
-tools.dagnode.com](https://img.shields.io/badge/website-tools.dagnode.com-blue.svg)](https://tools.dagnode.com/agents)
+tools.dagnodes.org](https://img.shields.io/badge/website-tools.dagnodes.org-blue.svg)](https://tools.dagnodes.org/agents)
 
 **Confine coding agents to a locked-down system account — so they never inherit
 your keys, sudo rights, or secrets.**
@@ -67,19 +67,20 @@ the network for, are in [docs/install/index.md](docs/install/index.md).
 
 ## Package install
 
-Import the org signing key, install the dag-node release package — which brings
+Import the org signing key, install the dagnodes release package — which brings
 the signed DNF repository definition and the key with it
-([source](https://github.com/dag-node/rpm-dagnode-release)) — then the stack.
-Verify the key fingerprint out of band first: see the [repository
-README](https://github.com/dag-node/rpm/blob/main/README.md#signing-key),
+([source](https://github.com/dagnodes/pkgs-dagnodes-org-release)) — then
+the stack. Verify the key fingerprint out of band first: see the [repository
+README](https://github.com/dagnodes/pkgs/blob/main/README.md#signing-key),
 and [docs/install/index.md](docs/install/index.md) for why the key goes
-on first.
+on first. Releases 0.30.x and earlier stay at `rpm.dagnode.com` and keep
+working as installed.
 
 ```bash
 # Repository
-sudo rpm --import https://rpm.dagnode.com/RPM-GPG-KEY-dag-node
-sudo dnf install https://rpm.dagnode.com/dagnode-release-latest.noarch.rpm         # EL 9, EL 10
-sudo dnf install https://rpm.dagnode.com/fedora/dagnode-release-latest.noarch.rpm  # Fedora 44
+sudo rpm --import https://pkgs.dagnodes.org/RPM-GPG-KEY-dagnodes-org
+sudo dnf install https://pkgs.dagnodes.org/dagnodes-org-release-latest.noarch.rpm         # EL 9, EL 10
+sudo dnf install https://pkgs.dagnodes.org/fedora/dagnodes-org-release-latest.noarch.rpm  # Fedora 44
 
 # Sandbox
 sudo dnf install ai-tools-base ai-tools-selinux          # account, CLI, confinement
@@ -95,7 +96,7 @@ sudo dnf install ai-tools-agents-codex-restricted        # Codex
 sudo dnf install ai-tools-integration-dotnet             # .NET projects
 sudo dnf install ai-tools-integration-typesafe           # TypeSafe for RLCD
 
-# Assets (from https://github.com/dag-node/ai-tools-assets)
+# Assets (from https://github.com/dagnodes/ai-tools-assets)
 sudo dnf install ai-tools-assets-sets-core               # shared skills and subagents
 
 # Assets tooling (optional)
@@ -208,11 +209,11 @@ incomplete boundary is not permission.** Behave that way whether or not
 the session is being watched. The full statement is
 [ref-section-g6c4](CLAUDE.md#ref-section-g6c4), and the reasoning behind it is
 the
-[`ai-tools-agent-governance`](https://github.com/dag-node/ai-tools-assets/blob/main/sets/core/skills/ai-tools-agent-governance/SKILL.md)
+[`ai-tools-agent-governance`](https://github.com/dagnodes/ai-tools-assets/blob/main/sets/core/skills/ai-tools-agent-governance/SKILL.md)
 skill of the asset set
-[`core`](https://github.com/dag-node/ai-tools-assets/tree/main/sets/core),
+[`core`](https://github.com/dagnodes/ai-tools-assets/tree/main/sets/core),
 published as signed
-[releases](https://github.com/dag-node/ai-tools-assets/releases).
+[releases](https://github.com/dagnodes/ai-tools-assets/releases).
 
 ## Architecture at a glance <a id="ref-section-e7g6"></a>
 
@@ -280,7 +281,7 @@ model and every guard it applies are specified in [`CLAUDE.md`](CLAUDE.md)
 ## From source
 
 ```bash
-git clone https://github.com/dag-node/tools-agent-tools-restricted.git
+git clone https://github.com/dagnodes/tools-agent-tools-restricted.git
 cd tools-agent-tools-restricted
 sudo ./install.sh install
 ```
@@ -294,9 +295,9 @@ in [docs/install/from-source.md](docs/install/from-source.md).
 ## Community
 
 - **Project website** —
-  [tools.dagnode.com/agents](https://tools.dagnode.com/agents).
+  [tools.dagnodes.org/agents](https://tools.dagnodes.org/agents).
 - **Bugs and feature requests** — [GitHub
-  Issues](https://github.com/dag-node/tools-agent-tools-restricted/issues).
+  Issues](https://github.com/dagnodes/tools-agent-tools-restricted/issues).
   The templates ask for the environment details and journald excerpts that make
   a report actionable.
 - **Security vulnerabilities** — never a public issue. See

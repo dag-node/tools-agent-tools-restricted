@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
-# Sign release RPMs with the dag-node org signing key and export the matching public key. Runs INSIDE the matching-EL
+# Sign release RPMs with the dagnodes org signing key and export the matching public key. Runs INSIDE the matching-EL
 # build container (ai-tools-rpmbase:elN) so the rpm/gnupg toolchain that signs is the same one that built the packages
 # -- see docs/rpm-packaging.md. The release workflow invokes it over the freshly built RPMs before publishing, so every
-# published package carries a header signature an operator verifies with `rpm --import RPM-GPG-KEY-dag-node`.
+# published package carries a header signature an operator verifies with `rpm --import RPM-GPG-KEY-dagnodes-org`.
 #
 # Usage (rpm-sign + gnupg2 + rpm-build must be present in the container):
 #   ```bash
@@ -20,7 +20,7 @@
 # is built or published. It does not leave an artifact
 # behind.
 #
-# Environment (from the dag-node org CI secrets):
+# Environment (from the dagnodes org CI secrets):
 #   GPG_SIGNING_KEY         ASCII-armored private signing key           (required)
 #   GPG_SIGNING_PASSPHRASE  its passphrase                              (required; org key has one)
 #

@@ -20,6 +20,13 @@ sandbox_mode = "danger-full-access"
 approval_policy = "never"
 check_for_update_on_startup = false
 
+# The model a session starts on, and its reasoning effort, which is
+# low for this model when the key is absent. For one session, pick
+# another with `/model`, `codex -m <model>`, or
+# `codex -c model_reasoning_effort=<level>`.
+model = "gpt-6.1-terra"
+model_reasoning_effort = "xhigh"
+
 # Operator options, commented by default. Each is the codex counterpart
 # of a claude-code operator.conf key. A file named here must be readable
 # by the sandbox account, and the prompt file must sit under

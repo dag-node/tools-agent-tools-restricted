@@ -7,7 +7,7 @@
 # credential template is inert: the key is commented, so the decide command, given the template itself, refuses
 # with the configuration status before any request -- and the vendored command is the signed release
 # tools/generators/typesafe-client.pin names, file for file. The command's own refusals are the suite of its source
-# repository, dag-node/typesafe-client-js; the agent-side half of these guarantees is tests/boundary/typesafe.sh.
+# repository, dagnodes/typesafe-client-js; the agent-side half of these guarantees is tests/boundary/typesafe.sh.
 #
 # Pure: reads the checkout, runs the fragment in a subshell with the two arrays declared, runs the command
 # against a copy of the template in its own testdir, and runs the generator's offline `stale` verb. Run without root.

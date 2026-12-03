@@ -152,9 +152,9 @@ _ai_tools_layout__populate_static_entries() {
     _ai_tools_layout__append_static_entry "${lib}/path-order.sh"       file root:root 0644 - "${base}" files
     # The keys and bindings that decide which signer the verifiers accept.
     _ai_tools_layout__append_static_entry "${lib}/keys"                directory root:root 0755 - "${base}" files
-    _ai_tools_layout__append_static_entry "${lib}/keys/dag-node-package-signing.asc" file root:root 0644 - "${base}" \
+    _ai_tools_layout__append_static_entry "${lib}/keys/dagnodes-package-signing.asc" file root:root 0644 - "${base}" \
         files,boundary
-    _ai_tools_layout__append_static_entry "${lib}/keys/dag-node-package-signing.gpg" file root:root 0644 - "${base}" \
+    _ai_tools_layout__append_static_entry "${lib}/keys/dagnodes-package-signing.gpg" file root:root 0644 - "${base}" \
         files,boundary
     _ai_tools_layout__append_static_entry "${lib}/assets-bindings.d"   directory root:root 0755 - "${base}" files
     _ai_tools_layout__append_static_entry "${lib}/assets-bindings.d/core.conf"     file root:root 0644 - "${base}" \

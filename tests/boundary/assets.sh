@@ -54,9 +54,9 @@ not_writable "${LIBDIR}/openpgp.lib.sh" \
 # still refuse the swap, which is why the key and the keyring are each asserted.
 not_writable "${LIBDIR}/keys" \
     "replace a shipped key under its name"
-not_writable "${LIBDIR}/keys/dag-node-package-signing.asc" \
+not_writable "${LIBDIR}/keys/dagnodes-package-signing.asc" \
     "replace the published key the keyring is written from"
-not_writable "${LIBDIR}/keys/dag-node-package-signing.gpg" \
+not_writable "${LIBDIR}/keys/dagnodes-package-signing.gpg" \
     "replace the keyring a set's signature is verified against"
 
 # The bindings: which primary may sign each set name, and which keyring. Writable, the agent names its own key.
@@ -174,8 +174,8 @@ section "Asset-set signing inputs ship at the modes the verifier requires"
 check_file "${LIBDIR}/assets-verify.lib.sh" root root 644
 check_file "${LIBDIR}/openpgp.lib.sh" root root 644
 check_file "${LIBDIR}/keys" root root 755
-check_file "${LIBDIR}/keys/dag-node-package-signing.asc" root root 644
-check_file "${LIBDIR}/keys/dag-node-package-signing.gpg" root root 644
+check_file "${LIBDIR}/keys/dagnodes-package-signing.asc" root root 644
+check_file "${LIBDIR}/keys/dagnodes-package-signing.gpg" root root 644
 check_file "${BINDINGS}" root root 755
 check_file "${BINDINGS}/core.conf" root root 644
 check_file "${BINDINGS}/ai-tools.conf" root root 644
