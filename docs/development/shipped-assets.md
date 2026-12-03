@@ -12,7 +12,7 @@ $EDITOR src/usr/share/ai-tools/skills/ai-tools-<name>/SKILL.md
 sudo ./install.sh install
 ```
 
-Most skills belong in an asset set of `dag-node/ai-tools-assets`, which a host
+Most skills belong in an asset set of `dagnodes/ai-tools-assets`, which a host
 installs as a package and enables by name. Ship one here only where it belongs
 to a package of this repository: `ai-tools-typesafe-filter` describes
 the command `ai-tools-integration-typesafe` installs, so it rides

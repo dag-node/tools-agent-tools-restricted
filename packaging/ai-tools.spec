@@ -15,7 +15,7 @@ Release:        %{!?rpm_release:1}%{?rpm_release}%{?dist}
 Summary:        Run Claude Code as a sandboxed system user (metapackage)
 
 License:        AGPL-3.0-only
-URL:            https://github.com/dag-node/tools-agent-tools-restricted
+URL:            https://github.com/dagnodes/tools-agent-tools-restricted
 Source0:        %{name}-%{version}.tar.gz
 Source1:        %{name}.sysusers
 Source2:        VERSION
@@ -203,7 +203,7 @@ package adds no runtime and is inert until enabled on a host that has dotnet ins
 # ─────────────────────────────────────────────────────────────────────────────
 %package -n ai-tools-integration-typesafe
 Summary:        TypeSafe decision integration for the ai-tools sandbox
-# The decide command is vendored unmodified from a signed release of dag-node/typesafe-client-js,
+# The decide command is vendored unmodified from a signed release of dagnodes/typesafe-client-js,
 # which is MIT; the fragment, manifest, credential template, man page and skill are this project's.
 License:        AGPL-3.0-only AND MIT
 Requires:       ai-tools-base = %{version}-%{release}
@@ -435,18 +435,18 @@ install -m 0644 src%{ai_libdir}/filters.d/base.rules %{buildroot}%{ai_libdir}/fi
 # that agent's package, the same split as agents.d, and entrypoint-verify.lib.sh verifies a release
 # manifest against the key its manifest names, so the key is SHIPPED rather than fetched (a fetched
 # key proves only that whoever served the manifest served the key). Base ships one key of its own:
-# the dag-node package-signing key, the key rpm.dagnode.com serves, as published, and beside it the
+# the dagnodes package-signing key, the key pkgs.dagnodes.org serves, as published, and beside it the
 # binary keyring ai_tools_openpgp__write_binary_keyring writes from it here (its doc says why gpgv needs
 # one). assets-verify.lib.sh verifies a set's SHA256SUMS.asc against the keyring a root-owned
 # binding names and asserts the signer's primary against that binding, so this file alone does not
 # decide what may sign a set.
 install -d -m 0755 %{buildroot}%{ai_libdir}/keys
-install -m 0644 src%{ai_libdir}/keys/dag-node-package-signing.asc %{buildroot}%{ai_libdir}/keys/dag-node-package-signing.asc
+install -m 0644 src%{ai_libdir}/keys/dagnodes-package-signing.asc %{buildroot}%{ai_libdir}/keys/dagnodes-package-signing.asc
 bash -c '. "$1" && ai_tools_openpgp__write_binary_keyring "$2" "$3"' _ \
     src%{ai_libdir}/openpgp.lib.sh \
-    src%{ai_libdir}/keys/dag-node-package-signing.asc \
-    %{buildroot}%{ai_libdir}/keys/dag-node-package-signing.gpg
-chmod 0644 %{buildroot}%{ai_libdir}/keys/dag-node-package-signing.gpg
+    src%{ai_libdir}/keys/dagnodes-package-signing.asc \
+    %{buildroot}%{ai_libdir}/keys/dagnodes-package-signing.gpg
+chmod 0644 %{buildroot}%{ai_libdir}/keys/dagnodes-package-signing.gpg
 # One binding per set name base ships, read by the assets resolver as KEY=value data: the set, the
 # primaries that may sign it, and the keyring. Plain rpm-owned data, NOT %%config, like the keys:
 # what may sign a set changes only when a signed package installs a new binding.
@@ -606,7 +606,7 @@ touch %{buildroot}/var/log/ai-tools/dotnet.log
 
 # ── integration-typesafe: the decide command + fragment + manifest + credential file ─────────
 # The command is JavaScript committed under src/ with no runtime dependency, so this build copies
-# files and does not run a compiler or npm. Its TypeScript source is dag-node/typesafe-client-js,
+# files and does not run a compiler or npm. Its TypeScript source is dagnodes/typesafe-client-js,
 # whose LICENSE and CHANGELOG.md are vendored beside the modules and installed with them.
 # Every file under the lib directory is 0644 root:root: node reads it and does not execute it.
 cp -rT src%{ai_libdir}/typesafe %{buildroot}%{ai_libdir}/typesafe
@@ -1764,8 +1764,8 @@ fi
 %attr(0644, root, root) %{ai_libdir}/help.lib.sh
 %attr(0644, root, root) %{ai_libdir}/layout.lib.sh
 %dir %attr(0755, root, root) %{ai_libdir}/keys
-%attr(0644, root, root) %{ai_libdir}/keys/dag-node-package-signing.asc
-%attr(0644, root, root) %{ai_libdir}/keys/dag-node-package-signing.gpg
+%attr(0644, root, root) %{ai_libdir}/keys/dagnodes-package-signing.asc
+%attr(0644, root, root) %{ai_libdir}/keys/dagnodes-package-signing.gpg
 %dir %attr(0755, root, root) %{ai_libdir}/assets-bindings.d
 %attr(0644, root, root) %{ai_libdir}/assets-bindings.d/core.conf
 %attr(0644, root, root) %{ai_libdir}/assets-bindings.d/ai-tools.conf

@@ -6,7 +6,7 @@
 
 version = 1
 SPDX-PackageName = "ai-tools"
-SPDX-PackageDownloadLocation = "https://github.com/dag-node/tools-agent-tools-restricted"
+SPDX-PackageDownloadLocation = "https://github.com/dagnodes/tools-agent-tools-restricted"
 
 # Default for the maintainer's own work.
 [[annotations]]

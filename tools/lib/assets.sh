@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 # tools/lib/assets.sh -- resolve this repository's development tools from two pinned, signed releases: the asset set
-# `core` of dag-node/ai-tools-assets (the prose checker and the reftags tool, inside its skills)
-# and dag-node/ai-tools-assets-tools (the formatters and the conformance fixtures). Sourced by the hooks, the formatter
+# `core` of dagnodes/ai-tools-assets (the prose checker and the reftags tool, inside its skills)
+# and dagnodes/ai-tools-assets-tools (the formatters and the conformance fixtures). Sourced by the hooks, the formatter
 # front door, tools/generators/ref-index.sh, the conformance checker and the unit tests; run as a command:
 #
 #     ```bash
@@ -14,7 +14,7 @@
 # A pin is `tools/lib/assets-<name>.pin`, data read line by line: `tag`, `archive` and `archive_sha256`, each once,
 # comments and blank lines beside them, and a line outside those keys refuses the pin. An archive is accepted when its
 # sha256 equals the pin's and the one its release publishes, and its signature verifies, as the set verifier decides one
-# (ai_tools_openpgp__evaluate_gpgv_status), by the dag-node package-signing primary, read through the key base itself
+# (ai_tools_openpgp__evaluate_gpgv_status), by the dagnodes package-signing primary, read through the key base itself
 # ships, so the anchor is the one every set binding names. The `core` tree is held to its own inventory after the unpack
 # (ai_tools_assets_verify__verify_inventory), so a tree that is not whole is refused as well.
 #
@@ -46,8 +46,8 @@ _AI_TOOLS_DEV_ASSETS__LOADED=1
 
 _AI_TOOLS_DEV_ASSETS__ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 _AI_TOOLS_DEV_ASSETS__LIB_DIR="${_AI_TOOLS_DEV_ASSETS__ROOT}/src/usr/local/lib/ai-tools"
-_AI_TOOLS_DEV_ASSETS__SIGNING_KEY="${_AI_TOOLS_DEV_ASSETS__LIB_DIR}/keys/dag-node-package-signing.asc"
-_AI_TOOLS_DEV_ASSETS__SIGNING_PRIMARY="67F42DC18BF764B42D82F14256D2F802CF9832E4"   # DagNode Package Signing
+_AI_TOOLS_DEV_ASSETS__SIGNING_KEY="${_AI_TOOLS_DEV_ASSETS__LIB_DIR}/keys/dagnodes-package-signing.asc"
+_AI_TOOLS_DEV_ASSETS__SIGNING_PRIMARY="DA96EBDF01A6A635B1B4C28E4979D56134061DC2"   # DagNodes Package Signing
 
 # The command a reader is told to run when a pin is not in the cache.
 AI_TOOLS_DEV_ASSETS__FETCH_COMMAND="bash tools/lib/assets.sh fetch"
@@ -70,7 +70,7 @@ _ai_tools_dev_assets__get_release_url() {
         core)  repository=ai-tools-assets ;;
         tools) repository=ai-tools-assets-tools ;;
     esac
-    printf 'https://github.com/dag-node/%s/releases/download/%s' "${repository}" "${2//\//%2F}"
+    printf 'https://github.com/dagnodes/%s/releases/download/%s' "${repository}" "${2//\//%2F}"
 }
 
 # ai_tools_dev_assets__read_pin <core|tools> : read <name>'s pin into AI_TOOLS_DEV_ASSETS__PIN_TAG, _ARCHIVE

@@ -25,8 +25,8 @@ Each comes from a signed release that a pin under `lib/` names:
 
 | Pin | Release | What this repository reads from it |
 |---|---|---|
-| `lib/assets-core.pin` | the asset set `core` of `dag-node/ai-tools-assets` | `prose-check.py` and `ref-index.py`, inside its skills |
-| `lib/assets-tools.pin` | `dag-node/ai-tools-assets-tools` | the formatters and the conformance fixtures |
+| `lib/assets-core.pin` | the asset set `core` of `dagnodes/ai-tools-assets` | `prose-check.py` and `ref-index.py`, inside its skills |
+| `lib/assets-tools.pin` | `dagnodes/ai-tools-assets-tools` | the formatters and the conformance fixtures |
 
 `lib/assets.sh` resolves each tool from your cache,
 `${XDG_CACHE_HOME:-$HOME/.cache}/ai-tools-dev/`. A command that needs a tool

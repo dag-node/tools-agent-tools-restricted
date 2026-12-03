@@ -1,5 +1,5 @@
 # The release of the asset set core this repository's prose checker and reftags tool are read from, resolved
 # by tools/lib/assets.sh. Bump it as tools/README.md states.
-tag=core/v0.3.0
-archive=ai-tools-assets-sets-core-0.3.0.zip
-archive_sha256=7332caf81c2031fabb605c3b24f727ad43236959851911f79662625eb092700e
+tag=core/v0.4.0
+archive=ai-tools-assets-sets-core-0.4.0.zip
+archive_sha256=1351820841a914681759e42bd981c58146df7cd9350272c6da82d832870b46f2

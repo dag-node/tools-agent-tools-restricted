@@ -1206,8 +1206,8 @@ section "layout: the boundary pair"
 # as the sandbox account. A file cited here holds the literal, so the map and the files stay in lockstep; a row without
 # a runtime file is a gap the planner's table holds, recorded as a note.
 declare -A boundary_map=(
-    [/usr/local/lib/ai-tools/keys/dag-node-package-signing.asc]="mode|0644 root:root|unit/assets-verify.sh:dag-node-package-signing|boundary/assets.sh:dag-node-package-signing.asc"
-    [/usr/local/lib/ai-tools/keys/dag-node-package-signing.gpg]="predicate|ai_tools_assets_verify__read_binding|unit/assets-verify.sh:read_binding|boundary/assets.sh:dag-node-package-signing.gpg"
+    [/usr/local/lib/ai-tools/keys/dagnodes-package-signing.asc]="mode|0644 root:root|unit/assets-verify.sh:dagnodes-package-signing|boundary/assets.sh:dagnodes-package-signing.asc"
+    [/usr/local/lib/ai-tools/keys/dagnodes-package-signing.gpg]="predicate|ai_tools_assets_verify__read_binding|unit/assets-verify.sh:read_binding|boundary/assets.sh:dagnodes-package-signing.gpg"
     [/usr/local/lib/ai-tools/assets-bindings.d/core.conf]="predicate|ai_tools_assets_verify__read_binding|unit/assets-verify.sh:assets-bindings.d|boundary/assets.sh:assets-bindings.d"
     [/usr/local/lib/ai-tools/assets-bindings.d/ai-tools.conf]="predicate|ai_tools_assets_verify__read_binding|unit/assets-verify.sh:assets-bindings.d|boundary/assets.sh:assets-bindings.d"
     [/usr/local/lib/ai-tools/agents.d]="predicate|_ai_tools_providers__is_dir_trusted|unit/providers.sh:agents.d|boundary/providers.sh:/usr/local/lib/ai-tools/agents.d"

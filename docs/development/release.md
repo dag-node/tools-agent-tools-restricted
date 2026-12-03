@@ -3,12 +3,12 @@
 [Development](index.md) · **Release** · [Shipped assets](shipped-assets.md) —
 [all docs](../index.md)
 
-How a change travels from a feature branch to a signed RPM on `rpm.dagnode.com`
-— the branch model, the tag/version grammar, and the exact commands for each
-step. Pipeline mechanics (signing, verification, the dag-node/rpm publish) are
-specified in [RPM packaging](../rpm-packaging.md)
-and `.github/workflows/ci.yml`; this doc is the process guideline on top
-of them.
+How a change travels from a feature branch to a signed RPM
+on `pkgs.dagnodes.org` — the branch model, the tag/version grammar,
+and the exact commands for each step. Pipeline mechanics (signing,
+verification, the dagnodes/pkgs publish) are specified in [RPM
+packaging](../rpm-packaging.md) and `.github/workflows/ci.yml`; this doc is
+the process guideline on top of them.
 
 ## The one rule that decides everything else
 
@@ -16,7 +16,7 @@ of them.
 tag publishes to stable; a `vX.Y.Z-rc.N` tag publishes a GitHub prerelease;
 an untagged push does not publish anything. Branches only decide where commits
 land — `develop` for integration, `main` as the last-released state.
-The publish side (`repository_dispatch` to dag-node/rpm) only ever sees
+The publish side (`repository_dispatch` to dagnodes/pkgs) only ever sees
 the tag, so no other input could carry the decision.
 
 ## Flow
@@ -57,7 +57,7 @@ the tag, so no other input could carry the decision.
                 |
                 v
       GitHub Release: RPMs X.Y.Z-1                   == stable channel
-      + notify dag-node/rpm -> rpm.dagnode.com
+      + notify dagnodes/pkgs -> pkgs.dagnodes.org
 
 
       (a published X.Y.Z needs a fix)
@@ -75,7 +75,7 @@ Tag shape, RPM `Release`, and destination at a glance:
 |----------------------|-----------------------|-------------------------------------------------|
 | push / PR (no tag)   | `X.Y.Z-0.<run>.git<sha>` | workflow artifact only                       |
 | tag `vX.Y.Z-rc.N`    | `X.Y.Z-0.rcN`         | GitHub **prerelease**                           |
-| tag `vX.Y.Z`         | `X.Y.Z-1`             | GitHub Release + `rpm.dagnode.com` (stable)     |
+| tag `vX.Y.Z`         | `X.Y.Z-1`             | GitHub Release + `pkgs.dagnodes.org` (stable)     |
 
 The `Release` prefixes are the Fedora pre-release convention: rpm's version
 comparison ranks `0.<run>.git<sha>` and `0.rcN` under the final `1`, so a host
@@ -264,7 +264,7 @@ what the RC tested (the RPM is rebuilt because `0.rcN` and `1` are different
 `Release` values, but from the same source). `check-version.sh` enforces
 the full tag = `VERSION` = newest-`%changelog` agreement. The job builds
 `0.6.3-1`, signs, verifies, publishes the GitHub Release, and notifies
-dag-node/rpm, which rebuilds `rpm.dagnode.com`. This merge is the only merge
+dagnodes/pkgs, which rebuilds `pkgs.dagnodes.org`. This merge is the only merge
 into `main` of the release.
 
 ### 3. Open the next cycle
@@ -366,10 +366,10 @@ One-time setup (repo admin), in GitHub Settings:
   contents* (the release job requests `contents: write` explicitly); leave
   "Allow GitHub Actions to create and approve pull requests" off; require
   approval for workflow runs from all outside collaborators. Actions
-  permissions: *Allow dag-node, and select non-dag-node, actions* with only
+  permissions: *Allow dagnodes, and select non-dagnodes, actions* with only
   *Allow actions created by GitHub* checked (every action used is `actions/*`),
   and *Require actions to be pinned to a full-length commit SHA* on — set
-  org-wide so every dag-node repo inherits both. In the org's *Fork pull
+  org-wide so every dagnodes repo inherits both. In the org's *Fork pull
   request workflows in private and internal repositories* block, disable *Run
   workflows from fork pull requests* — the org has no private repos taking fork
   contributions, and disabling the parent pins the write-token and secrets

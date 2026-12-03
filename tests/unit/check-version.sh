@@ -28,7 +28,7 @@ write_fixture() {
     printf '%s\n' "$1" > "${TESTDIR}/VERSION"
     {
         printf 'Name: ai-tools\n%%changelog\n'
-        [[ "$2" == - ]] || printf '* Thu Jul 17 2026 dagnode <tools@dagnodes.org> - %s-1\n- entry\n' "$2"
+        [[ "$2" == - ]] || printf '* Thu Jul 17 2026 dagnodes <tools@dagnodes.org> - %s-1\n- entry\n' "$2"
     } > "${TESTDIR}/ai-tools.spec"
 }
 
