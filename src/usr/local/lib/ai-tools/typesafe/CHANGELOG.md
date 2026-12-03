@@ -5,7 +5,27 @@ Compiled to plain ESM with no runtime dependencies.
 Not affiliated with TypeSafe and not its official SDK.  
 MIT licensed.
 
-Source, issues and releases: https://github.com/dag-node/typesafe-client-js
+Source, issues and releases: https://github.com/dagnodes/typesafe-client-js
+
+## [0.2.0] — 2026-12-03
+
+### Changed
+
+- **Released from the dagnodes organization, signed with the DagNodes key.**
+  The repository is `dagnodes/typesafe-client-js`, and a release's detached
+  signature is made with the DagNodes package-signing key, primary
+  `DA96 EBDF 01A6 A635 B1B4  C28E 4979 D561 3406 1DC2`.  
+  Public key: https://pkgs.dagnodes.org/RPM-GPG-KEY-dagnodes-org  
+  Releases up to 0.1.2 keep the previous key's signature; `README.md` names
+  both fingerprints.
+- **Package name.** The manifest names the package
+  `@dagnodes/typesafe-client`. It is not published to a registry, so only
+  a consumer that reads the manifest sees the change.
+- **Built against `@typesafe-ai/sdk` 0.7.0.** The build binds to that
+  release's declarations, in which a request's `state` is never `null`
+  and `model` is a field of the request. The compiled modules are those
+  of 0.1.2 apart from the version and the contact address in each file's
+  header.
 
 ## [0.1.2] — 2026-09-23
 
