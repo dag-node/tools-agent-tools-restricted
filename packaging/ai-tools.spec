@@ -1952,6 +1952,29 @@ fi
 # A released entry cites the message codes live at its release, so the reftags check reads what follows as history.
 # ref-index: history
 %changelog
+* Thu Dec 03 2026 dagnodes <tools@dagnodes.org> - 0.31.0-1
+- CHANGE: Releases from 0.31.0 are served at pkgs.dagnodes.org and signed by the DagNodes
+  package-signing key, primary DA96EBDF01A6A635B1B4C28E4979D56134061DC2. Releases 0.30.x
+  and earlier stay at rpm.dagnode.com and keep working as installed.
+- CHANGE: To move a host to the new repository, run 'sudo rpm --import
+  https://pkgs.dagnodes.org/RPM-GPG-KEY-dagnodes-org', then 'sudo dnf install
+  https://pkgs.dagnodes.org/dagnodes-org-release-latest.noarch.rpm' (the fedora/ path on Fedora)
+  and 'sudo dnf upgrade --refresh', which brings base and ai-tools-assets-sets-core 0.4.0
+  together. 'sudo dnf remove dagnode-release' then drops the previous repository; it is optional.
+- CHANGE: The project's home is github.com/dagnodes, its site tools.dagnodes.org and its contact
+  tools@dagnodes.org.
+- CHANGE: Auto mode is selectable in a Claude Code session, with Shift+Tab; a session still
+  starts in manual mode. Edit, NotebookEdit and Write stay confirmed after a switch to auto
+  or accept-edits mode. Before, disableAutoMode switched auto mode off. An upgrade keeps your
+  /opt/ai-tools/.claude/settings.json and the key with it: remove the key to make auto mode
+  selectable.
+- CHANGE: A Codex session starts on gpt-6.1-terra at xhigh reasoning effort, and '/model', '-m'
+  or '-c' picks another. Before, a session took Codex's own default for the model, low effort.
+- CHANGE: The typesafe decide command is typesafe-client-js 0.2.0, a release the DagNodes key
+  signed. It behaves as 0.1.2 did and prints the new version.
+- DOCS: The Claude Code page holds the permission-mode table, the edit ask entries and the
+  host-wide locks in one section.
+
 * Mon Nov 16 2026 dagnode <tools@dagnode.com> - 0.30.0-1
 - CHANGE: With AI_TOOLS_REQUIRE_SELINUX=yes, ai-tools-run refuses a launch (MSG-W2G6) on a host
   where SELinux is disabled or the ai_tools policy is not installed. Before, such a host started
