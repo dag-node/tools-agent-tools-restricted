@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 # tools/checkers/assets-conformance.sh -- hold base's asset-set validator to the conformance fixtures of the release
-# of dag-node/ai-tools-assets-tools that tools/lib/assets-tools.pin names. Base's resolver (assets.lib.sh) enforces
+# of dagnodes/ai-tools-assets-tools that tools/lib/assets-tools.pin names. Base's resolver (assets.lib.sh) enforces
 # a subset of format 1 under the publisher's rule ids; the fixtures are where the two validators are shown to agree
 # on that subset.
 #

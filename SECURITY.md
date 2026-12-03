@@ -15,7 +15,7 @@ versions do not receive backported fixes.
 Please report suspected vulnerabilities privately:
 
 * [GitHub private vulnerability
-  reporting](https://github.com/dag-node/tools-agent-tools-restricted/security/advisories/new).
+  reporting](https://github.com/dagnodes/tools-agent-tools-restricted/security/advisories/new).
 * Alternatively, email **[tools@dagnodes.org](mailto:tools@dagnodes.org)**
   with the subject prefix `[SECURITY]`.
 

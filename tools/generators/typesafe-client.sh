@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 # tools/generators/typesafe-client.sh -- vendor the typesafe integration's decide command from a signed release
-# of dag-node/typesafe-client-js. The committed src/usr/local/lib/ai-tools/typesafe/*.mjs are that release's dist/
+# of dagnodes/typesafe-client-js. The committed src/usr/local/lib/ai-tools/typesafe/*.mjs are that release's dist/
 # modules, unmodified, beside the LICENSE and CHANGELOG.md the release tarball carries with them,
 # and tools/generators/typesafe-client.pin records which release they are: the tag, the commit it names, the release
 # tarball's sha256, and each vendored file's sha256.
@@ -29,9 +29,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PIN="tools/generators/typesafe-client.pin"
 DEST="src/usr/local/lib/ai-tools/typesafe"
-REPO_URL="https://github.com/dag-node/typesafe-client-js"
-ASSET_SIGNING_PRIMARY_FPR="67F42DC18BF764B42D82F14256D2F802CF9832E4"   # DagNode Package Signing
-ASSET_SIGNING_KEY_URL="https://rpm.dagnode.com/RPM-GPG-KEY-dag-node"
+REPO_URL="https://github.com/dagnodes/typesafe-client-js"
+ASSET_SIGNING_PRIMARY_FPR="DA96EBDF01A6A635B1B4C28E4979D56134061DC2"   # DagNodes Package Signing
+ASSET_SIGNING_KEY_URL="https://pkgs.dagnodes.org/RPM-GPG-KEY-dagnodes-org"
 TAG_SIGNING_PRIMARY_FPR="225DFF22D0221D3DD68CCEFFFABAF500E7D90733"     # the client's release tags
 TAG_SIGNING_KEY_URL="https://github.com/p4nda.gpg"
 # The files a release tarball carries beside its modules, vendored with them: MIT requires the notice to travel

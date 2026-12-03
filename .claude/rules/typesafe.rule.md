@@ -89,7 +89,7 @@ under the integration state root are granted to the base domain.
 ## No runtime dependency: the shipped JavaScript is a pinned, signed release
 
 `src/usr/local/lib/ai-tools/typesafe/*.mjs` is what the package installs and what a host runs: the `dist/` modules
-of a release of `dag-node/typesafe-client-js` (MIT), vendored unmodified with the `LICENSE` and `CHANGELOG.md`
+of a release of `dagnodes/typesafe-client-js` (MIT), vendored unmodified with the `LICENSE` and `CHANGELOG.md`
 the release tarball carries beside them; the package's `%license` is that `LICENSE`. Each module imports its siblings
 and the Node builtins alone, so the integration does not put a third-party dependency in the agent's execution path,
 and the RPM build and a host need `node` alone. The client repository's CI runs the command's suite, with the one
@@ -112,7 +112,7 @@ charset.
 
 ## Written against the provider's published types, shipped without them
 
-The TypeScript the modules are compiled from lives in `dag-node/typesafe-client-js`, whose strict `nodenext` `tsc` build
+The TypeScript the modules are compiled from lives in `dagnodes/typesafe-client-js`, whose strict `nodenext` `tsc` build
 is the whole of `dist/`. It keeps `@typesafe-ai/sdk` at `^0.6.0` as a **devDependency**: the provider publishes its wire
 contract as TypeScript declarations, and `transport.mts`, `core.mts` and `templates.mts` bind to them
 through `import type` — the request body to `SystemOneRequestPayload`, the question builders to `NoulQuestion`
@@ -129,7 +129,7 @@ describe is still caught at runtime: a declaration does not check a body.
 `tools/generators/typesafe-client.pin` names the release — the tag, the commit the tag names, the release tarball's
 sha256, and each vendored file's sha256 — and `tools/generators/typesafe-client.sh generate <tag>` is the one writer
 of both the pin and the vendored files. A release is accepted only when the tarball carries the notices beside its
-modules, when the tarball matches the checksum the release publishes, its detached signature is by the DagNode
+modules, when the tarball matches the checksum the release publishes, its detached signature is by the DagNodes
 package-signing key, and the tag is an annotated tag signed by the client's release key. The trust anchors are the two
 keys' **primary fingerprints**, held in the generator; each key is fetched over HTTPS for the one call, so the URL is
 transport, a key served from a compromised account does not match, and a rotated signing subkey leaves the pin

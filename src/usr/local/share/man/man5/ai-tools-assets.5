@@ -374,8 +374,8 @@ data:
 .RS 4
 .EX
 set=core
-signers=[openpgp:67F42DC18BF764B42D82F14256D2F802CF9832E4]
-keyring=/usr/local/lib/ai\-tools/keys/dag\-node\-package\-signing.gpg
+signers=[openpgp:DA96EBDF01A6A635B1B4C28E4979D56134061DC2]
+keyring=/usr/local/lib/ai\-tools/keys/dagnodes\-package\-signing.gpg
 .EE
 .RE
 .TP
@@ -403,6 +403,22 @@ each file, the directory and the keyring are
 .BR 0644 ,
 the directory
 .BR 0755 .
+Both name the keyring of the DagNodes package\-signing key,
+.IR /usr/local/lib/ai\-tools/keys/dagnodes\-package\-signing.gpg ,
+written from
+.I dagnodes\-package\-signing.asc
+beside it.
+That file is the key the package repository serves as
+.IR RPM\-GPG\-KEY\-dagnodes\-org ,
+under the name of what it verifies here: a set's signature, which
+.BR gpgv (1)
+checks.
+.BR rpm (8)
+reads its own copy of the key, the one
+.B dagnodes\-org\-release
+installs under
+.IR /etc/pki/rpm\-gpg ,
+and does not read this one.
 .PP
 A set name this package ships a binding for is decided by that binding
 alone: a file of the same name under
@@ -436,7 +452,7 @@ atr admin assets enable \-\-set acme
 A publisher builds, signs and releases a set with the
 .B ai\-tools\-assets\-tools
 workflows, starting from the repository template
-.IR dag\-node/ai\-tools\-assets\-template ;
+.IR dagnodes/ai\-tools\-assets\-template ;
 the set installs and upgrades with
 .BR dnf (8)
 like

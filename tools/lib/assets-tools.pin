@@ -1,5 +1,5 @@
 # The ai-tools-assets-tools release this repository's formatters and the conformance fixtures are read from, resolved
 # by tools/lib/assets.sh. Bump it as tools/README.md states.
-tag=v1.6.0
-archive=ai-tools-assets-tools-1.6.0.tar.gz
-archive_sha256=09c2544bf3a5d5e95f94e35ae77c41ea3339642d431a0c887251baa2194b63b2
+tag=v1.7.0
+archive=ai-tools-assets-tools-1.7.0.tar.gz
+archive_sha256=02727f1b69aff27f10754b93b379e78f8b31a4f52a9cfb7c0419a149fa008609

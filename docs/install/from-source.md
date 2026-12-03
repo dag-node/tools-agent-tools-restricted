@@ -27,7 +27,7 @@ that checks signatures on local files. `dnf upgrade` replaces only the packages
 the host already has.
 
 ```bash
-git clone https://github.com/dag-node/tools-agent-tools-restricted.git
+git clone https://github.com/dagnodes/tools-agent-tools-restricted.git
 cd tools-agent-tools-restricted
 ```
 

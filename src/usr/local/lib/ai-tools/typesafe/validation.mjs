@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Ondřej Nedomlel <tools@dagnode.com>
+// SPDX-FileCopyrightText: 2026 Ondřej Nedomlel <tools@dagnodes.org>
 // SPDX-License-Identifier: MIT
 // src/validation.mts
 // The value checks more than one module applies: config.mts to what an operator writes, transport.mts to what the
