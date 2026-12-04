@@ -75,17 +75,12 @@ jobs:
           sudo install "shellcheck-${ver}/shellcheck" /usr/local/bin/shellcheck
           shellcheck --version
 
-      # Scope matches the baseline .claude/rules/shellcheck.rule.md states: the scripts
-      # under src/, packaging/, selinux/ and tools/, and install.sh. tests/ is outside it,
-      # for the reason the rule gives; a tree joins here and in the rule together, once
-      # it lints clean.
+      # The checker holds the scope the baseline in .claude/rules/shellcheck.rule.md states:
+      # the scripts under src/, packaging/, selinux/ and tools/, and install.sh. tests/ is
+      # outside it, for the reason the rule gives; a tree joins in the checker and in the rule
+      # together, once it lints clean. A run on a branch is the same command.
       - name: Lint the baseline against the repo's .shellcheckrc
-        run: |
-          find src -name '*.sh' -print0 | xargs -0 shellcheck
-          find packaging -name '*.sh' -print0 | xargs -0 shellcheck
-          find selinux -name '*.sh' -print0 | xargs -0 shellcheck
-          find tools -name '*.sh' -print0 | xargs -0 shellcheck
-          shellcheck install.sh
+        run: bash tools/checkers/shellcheck-baseline.sh
 
   # The typesafe integration's decide command is vendored from a signed release of
   # dagnodes/typesafe-client-js, whose own CI runs the command's suite. This job re-derives the

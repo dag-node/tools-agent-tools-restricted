@@ -82,7 +82,13 @@ hook and the unit suite run.
 
 **`checkers/`** report findings and write nothing. `assets-conformance.sh`
 holds base's asset-set validator to the conformance fixtures of the pinned
-`ai-tools-assets-tools` release; CI runs it.
+`ai-tools-assets-tools` release; CI runs it. `shellcheck-baseline.sh` lints
+every tree of the ShellCheck baseline; it is the command CI's `shellcheck` job
+runs, so run it before a branch closes:
+
+```bash
+bash tools/checkers/shellcheck-baseline.sh
+```
 
 **`lib/`** holds what the other tools source: `assets.sh` and its pins,
 and `format-scope.sh`, the path patterns `format.sh` formats

@@ -14,6 +14,10 @@ Every shell source under `src/`, `packaging/`, `selinux/` and `tools/`, and `ins
 under ShellCheck (0.10) with the repository configuration; CI's `shellcheck` job holds those trees to it. This rule
 states that configuration, the cross-library following it turns on, and the findings the code keeps by idiom.
 
+`bash tools/checkers/shellcheck-baseline.sh` is the job's command and a branch's. It lints every tree of the baseline
+and not the changed files, because the following reports a name one library adds in a consumer the change did not touch,
+and it lints the trees one after another, without a `--severity` override.
+
 `tests/` is outside that baseline. A test file writes an assertion as `condition && pass … || fail …`, which is `SC2015`
 at each one, and hands `bash -c` a quoted body, which is `SC2016`. The early-exit reader rule is held over `tests/`
 by its own checker ([A reader that exits early fails its pipeline](#a-reader-that-exits-early-fails-its-pipeline)).
@@ -95,15 +99,15 @@ the exit status) and a suspected line is tried alone in `bash -c 'set -euo pipef
 - **A redirection on a bare `exec` stays in force.** `exec {fd}< file 2>/dev/null` sends the shell's own stderr
   to `/dev/null` for the rest of the script; `{ exec {fd}< file; } 2>/dev/null` scopes it to the open
   (`ai-tools-chown.sh`).
-- **An `EXIT` trap runs after the function that set it returns.** A trap expanding that function's `local` then aborts
-  under `set -u`, at cleanup and before the cleanup runs, so a path a trap removes is a script global.
-
-### A reader that exits early fails its pipeline <a id="ref-section-d9x2"></a>
 - **A `read` that splits a line into fields splits on the caller's `IFS`.** A library is sourced into scripts that set
   `IFS=$'\n\t'` (`ai-tools.sh`, `ai-tools-launch.sh`, `nvm-update.sh`, `install.sh`), where `read -r first second`
   and `read -ra list` leave a space-separated line whole in the first field. A library's splitting `read` names its
   separator on the command (`IFS=' ' read -ra …`), or the function its reads run beneath declares `local IFS`
   (`sessions.lib.sh`'s reader entry, `ai_tools_msg__wrap`).
+- **An `EXIT` trap runs after the function that set it returns.** A trap expanding that function's `local` then aborts
+  under `set -u`, at cleanup and before the cleanup runs, so a path a trap removes is a script global.
+
+### A reader that exits early fails its pipeline <a id="ref-section-d9x2"></a>
 
 `grep -q`, `grep -m`, `head`, `sed … q` and `awk … exit` exit once they have their answer. A producer that writes again
 after that takes `SIGPIPE`, and `pipefail` returns 141 for the pipeline: `if producer | grep -q …` takes the no-match

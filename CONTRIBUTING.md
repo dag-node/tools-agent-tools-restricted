@@ -60,18 +60,17 @@ in a throwaway container: `make -C packaging rpmtest-rocky9` (or
 
 Shell sources lint under ShellCheck 0.10 — the version the baseline
 in `.claude/rules/shellcheck.rule.md` is defined against — with the repo's
-`.shellcheckrc`. The baseline covers `src/**/*.sh` plus `install.sh`:
+`.shellcheckrc`. One command lints the baseline, which is the scripts
+under `src/`, `packaging/`, `selinux/` and `tools/`, and `install.sh`:
 
 ```bash
-find src -name '*.sh' -print0 | xargs -0 shellcheck
-shellcheck install.sh
+bash tools/checkers/shellcheck-baseline.sh
 ```
 
-Extending lint coverage to `tests/`, `selinux/`, or `packaging/` means
-verifying the directory lints clean and updating the rule file
-and `.github/workflows/ci.yml` together. That workflow runs the lint on every
-pull request and every push to `develop`; which events run the container smoke
-test is in `docs/development/release.md`.
+Extending lint coverage to `tests/` means verifying the directory lints clean
+and updating the rule file and that checker together. The CI workflow runs
+the same command on every pull request and every push to `develop`;
+which events run the container smoke test is in `docs/development/release.md`.
 
 ## Commit style
 
