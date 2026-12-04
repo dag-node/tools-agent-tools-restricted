@@ -64,6 +64,47 @@ else
     fail "TEST-RI-02-tree-clean: ${out}"
 fi
 
+# ── an untracked file that holds a reftag is named, and the verb's status stays ────────────────
+# `generate`, `check` and `stale` read tracked files, so an index generated ahead of `git add` lacks the new file's rows
+# and fails TEST-RI-01 in the commit that adds it. The wrapper names each such file on stderr. Driven in a checkout
+# of the test's own: the wrapper, the library that resolves the tool, and one tracked source. The control is the run
+# before the untracked file exists, and the last case is the same file once it is staged.
+CHECKOUT="${TESTDIR}/checkout"
+mkdir -p "${CHECKOUT}/tools/generators" "${CHECKOUT}/packaging" "${CHECKOUT}/.claude" "${CHECKOUT}/src"
+cp "${WRAPPER}" "${CHECKOUT}/tools/generators/"
+cp -r "${ROOT}/tools/lib" "${CHECKOUT}/tools/lib"
+cp "${ROOT}/packaging/VERSION" "${CHECKOUT}/packaging/"
+printf '%s\n' '#!/usr/bin/env bash' 'die MSG-J2K4 "the first message"' > "${CHECKOUT}/src/tracked.sh"
+git -C "${CHECKOUT}" init -q
+git -C "${CHECKOUT}" add -A
+# `generate` retires against the index it finds, so the checkout starts from an empty one.
+: > "${CHECKOUT}/.claude/references.md"
+CHECKOUT_WRAPPER="${CHECKOUT}/tools/generators/ref-index.sh"
+if out="$(bash "${CHECKOUT_WRAPPER}" generate 2>&1)" && [[ -s "${CHECKOUT}/.claude/references.md" ]]; then
+    if [[ "${out}" != *"untracked"* ]]; then
+        pass "TEST-RI-19-untracked-control: a checkout whose reftags are all tracked is reported without a notice"
+    else
+        fail "TEST-RI-19-untracked-control: ${out}"
+    fi
+    printf '%s\n' '#!/usr/bin/env bash' 'die MSG-L5M7 "the second message"' > "${CHECKOUT}/src/untracked.sh"
+    printf '%s\n' 'a note that holds no reftag' > "${CHECKOUT}/src/plain.txt"
+    rc=0; out="$(bash "${CHECKOUT_WRAPPER}" stale 2>&1)" || rc=$?
+    if [[ "${rc}" -eq 0 && "${out}" == *"1 untracked file(s)"*"src/untracked.sh"* && "${out}" != *"plain.txt"* ]]; then
+        pass "TEST-RI-19-untracked-named: stale names the untracked file that holds a reftag and exits 0"
+    else
+        fail "TEST-RI-19-untracked-named: rc ${rc}; ${out}"
+    fi
+    git -C "${CHECKOUT}" add src/untracked.sh
+    rc=0; out="$(bash "${CHECKOUT_WRAPPER}" stale 2>&1)" || rc=$?
+    if [[ "${rc}" -eq 1 && "${out}" == *"is stale"* && "${out}" != *"untracked file(s)"* ]]; then
+        pass "TEST-RI-19-untracked-staged: once the file is staged, stale reads it and reports the index"
+    else
+        fail "TEST-RI-19-untracked-staged: rc ${rc}; ${out}"
+    fi
+else
+    fail "TEST-RI-19-untracked-control: generate did not write an index in the test's checkout; ${out:-}"
+fi
+
 # ── messages: the link shapes a runtime message may not carry ─────────────────────────────────
 # This one finding belongs to the repository wrapper. A message string is not prose, so the checker that skips a quoted
 # span never reads it, and knowing that a code in the first argument makes an emit call is repository knowledge. Each

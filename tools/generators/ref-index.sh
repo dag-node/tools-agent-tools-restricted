@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # tools/generators/ref-index.sh -- run the reftags skill's ref-index.py over this repository. The tracked files it reads
 # and the index it writes are named here once, for the pre-commit hook, the unit test, and a developer's own run;
-# the tool itself is generic and takes both as arguments.
+# the tool itself is generic and takes both as arguments. `generate`, `check` and `stale` name on stderr each untracked
+# file that holds a reftag, since none of them reads it.
 #
 #     ```text
 #     bash tools/generators/ref-index.sh generate          retire what the tree dropped, then rewrite
@@ -51,7 +52,45 @@ files() {
     git ls-files ":!${INDEX}" ":!${RETIRED}" ":!${GENERATED_PAGE}" \
         | grep -v -e '\.asc$' -e '\.png$' -e '\.pp$'
 }
-mint_files() { files; if [[ -d "${WIP_ISSUES}" ]]; then find "${WIP_ISSUES}" -name '*.md' -type f; fi; }
+# Untracked files git does not ignore, of the kinds files() reads and outside the three files it leaves out. `generate`,
+# `check` and `stale` read the tracked tree, so that the index a commit carries is the one that commit's tree generates;
+# a new file enters at `git add`.
+untracked_files() {
+    local listing file
+    listing="$(git ls-files --others --exclude-standard ":!${INDEX}" ":!${RETIRED}" ":!${GENERATED_PAGE}")" || return 1
+    while IFS= read -r file; do
+        case "${file}" in ''|*.asc|*.png|*.pp) continue ;; esac
+        printf '%s\n' "${file}"
+    done <<<"${listing}"
+}
+mint_files() {
+    files; untracked_files
+    if [[ -d "${WIP_ISSUES}" ]]; then find "${WIP_ISSUES}" -name '*.md' -type f; fi
+}
+
+# A reftag as it is written: a `ref-<kind>-<id>` anchor, or a family prefix with its four-character id.
+REFTAG_TOKEN='ref-[a-z]+-[a-z0-9]{4}|(MSG|FN|NOTE|URI)-[A-Z][0-9][A-Z][0-9]'
+
+# report_unread_files: name on stderr each untracked file that holds a reftag, which the verb did not read. An index
+# generated ahead of `git add` lacks that file's targets and citations, so it is current in the checkout and stale
+# in the commit that adds the file. The verb's status does not change: a scratch file a commit does not carry is
+# correctly left out.
+report_unread_files() {
+    local file match
+    local -a unread=()
+    while IFS= read -r file; do
+        [[ -f "${file}" ]] || continue
+        match="$(grep -I -l -E -e "${REFTAG_TOKEN}" -- "${file}" 2>/dev/null)" || match=""
+        [[ -z "${match}" ]] || unread+=( "${file}" )
+    done < <(untracked_files)
+    (( ${#unread[@]} )) || return 0
+    {
+        printf 'ref-index: %d untracked file(s) hold a reftag and were not read. Stage each one a commit will carry ' \
+            "${#unread[@]}"
+        printf '(git add), then run: bash tools/generators/ref-index.sh generate\n'
+        printf '  %s\n' "${unread[@]}"
+    } >&2
+}
 
 # What a runtime message may not carry: a URL, a Markdown link, or an HTML anchor. The rule is the reftags skill's --
 # output carries a reftag, which resolves through the index, where a link is unresolvable in `journalctl` and ages
@@ -110,13 +149,15 @@ shift || true
 case "${command}" in
     generate)
         files | xargs python3 "${TOOL}" retire --index "${INDEX}" --retired "${RETIRED}" --release "${RELEASE}"
-        files | xargs python3 "${TOOL}" generate --out "${INDEX}" ;;
+        files | xargs python3 "${TOOL}" generate --out "${INDEX}"
+        report_unread_files ;;
     check)
         # Both halves run, and the status is the worse of the two: a reference finding must not hide a message carrying
         # a link, or either one fixed alone would read as a clean tree.
         status=0
         files | xargs python3 "${TOOL}" check --retired "${RETIRED}" --index "${INDEX}" || status=$?
         message_links || status=$?
+        report_unread_files
         exit "${status}" ;;
     messages) message_links "$@" ;;
     relink)   files | xargs python3 "${TOOL}" relink ;;
@@ -126,7 +167,8 @@ case "${command}" in
         if ! files | xargs python3 "${TOOL}" generate --at "${INDEX}" | diff - "${INDEX}" >/dev/null; then
             echo "${INDEX} is stale; run: bash tools/generators/ref-index.sh generate" >&2
             exit 1
-        fi ;;
+        fi
+        report_unread_files ;;
     kinds)    python3 "${TOOL}" kinds ;;
     new)      mint_files | xargs python3 "${TOOL}" new "$@" --index "${INDEX}" --retired "${RETIRED}" ;;
     where)    python3 "${TOOL}" where "$@" --index "${INDEX}" ;;
