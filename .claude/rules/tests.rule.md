@@ -1711,6 +1711,10 @@ per swap vector.
   the installed code calls live, and it rewrites the host's file. Such a test stubs **every** route to a write — each
   public writer, the rename beneath them, `install` — and asserts the expected one was called, so an older helper fails
   the case instead of writing (`unit/admin-operator-add.sh`).
+- **A suite reads the tree while a session works in it.** `unit/pipefail-readers.sh` walks `tests/` with the other
+  roots, so a file written there joins the next run's list. One removed between a run's walk and its scan is left
+  out of that run and named in a note. A copy of a test that a session runs for itself goes outside the checkout,
+  with the harness sourced by its absolute path.
 - **Strict mode fails without a lint warning** in the shapes the shellcheck rule lists
   [ref-section-c3u9](shellcheck.rule.md#ref-section-c3u9), and a test runs under the same mode as the code it drives.
 - **A reader that stops early fails the pipeline**, the shape the shellcheck rule states

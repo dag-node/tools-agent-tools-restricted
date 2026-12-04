@@ -14,7 +14,8 @@
 # holds, so the result does not depend on the host's load; the lost status has no such row, since losing one takes
 # a stop of the shell between two statements of bash's own. The second proves the scanner on fixtures holding one
 # instance of each shape it reports and each shape it must leave alone, so a clean tree is evidence about the tree.
-# The third reads the tree. Pure text over the sources; runs without root and skips outside a checkout.
+# The third reads the tree, and leaves out a file that was removed between its walk and its scan. Pure text
+# over the sources; runs without root and skips outside a checkout.
 
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)/harness.sh"
@@ -288,8 +289,16 @@ readonly -a KEPT_WAITS=(
 rc=0; report="$(cd "${ROOT}" && python3 "${SCANNER}" "${files[@]}" 2>"${TESTDIR}/scanner.err")" || rc=$?
 if (( rc == 1 )) && [[ -n "${report}" ]]; then
     reader_findings=0
+    vanished=()
     declare -A wait_counts=()
     while IFS= read -r finding; do
+        # A file that left the tree between the walk and the scan does not hold a pipeline to report. A suite run beside
+        # a working session meets one when the session removes a file it wrote. Each is named in a note, and the two
+        # kept waits stay the control that the tree was read.
+        if [[ "${finding}" =~ ^([^:]+):0:\ unparsed:\  && ! -e "${ROOT}/${BASH_REMATCH[1]}" ]]; then
+            vanished+=("${BASH_REMATCH[1]}")
+            continue
+        fi
         if [[ "${finding}" =~ ^([^:]+):[0-9]+:\ wait:\  ]]; then
             wait_file="${BASH_REMATCH[1]}"
             wait_counts["${wait_file}"]=$(( ${wait_counts["${wait_file}"]:-0} + 1 ))
@@ -301,6 +310,7 @@ if (( rc == 1 )) && [[ -n "${report}" ]]; then
             fail "${finding} -- capture the producer's output and search the capture"
         fi
     done <<<"${report}"
+    (( ${#vanished[@]} == 0 )) || note "left the tree between the walk and the scan" "${vanished[*]}"
     (( reader_findings > 0 )) \
         || pass "${#files[@]} shell files and workflows: no stage after a pipe is an early-exit reader"
     kept_reported=0
