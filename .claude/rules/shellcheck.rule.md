@@ -99,6 +99,11 @@ the exit status) and a suspected line is tried alone in `bash -c 'set -euo pipef
   under `set -u`, at cleanup and before the cleanup runs, so a path a trap removes is a script global.
 
 ### A reader that exits early fails its pipeline <a id="ref-section-d9x2"></a>
+- **A `read` that splits a line into fields splits on the caller's `IFS`.** A library is sourced into scripts that set
+  `IFS=$'\n\t'` (`ai-tools.sh`, `ai-tools-launch.sh`, `nvm-update.sh`, `install.sh`), where `read -r first second`
+  and `read -ra list` leave a space-separated line whole in the first field. A library's splitting `read` names its
+  separator on the command (`IFS=' ' read -ra …`), or the function its reads run beneath declares `local IFS`
+  (`sessions.lib.sh`'s reader entry, `ai_tools_msg__wrap`).
 
 `grep -q`, `grep -m`, `head`, `sed … q` and `awk … exit` exit once they have their answer. A producer that writes again
 after that takes `SIGPIPE`, and `pipefail` returns 141 for the pipeline: `if producer | grep -q …` takes the no-match
