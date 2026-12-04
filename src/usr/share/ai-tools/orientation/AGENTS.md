@@ -1,6 +1,6 @@
 <!--
 x-ai-tools-managed: true
-x-ai-tools-version: 6
+x-ai-tools-version: 7
 -->
 
 # Sandbox boundaries
@@ -27,6 +27,7 @@ not a broken environment. These are boundaries sessions have repeatedly misdiagn
 - Any project claimed for this operator is reachable by exact path, not only the one you were launched in. Project
   parents, and the operator's home caches and dotfiles, cannot be listed.
 - Credential-pattern files (`.env`, `*.pem`, `*.key`, `id_rsa`, and similar) are operator-only, including inside
-  projects. Permission errors from `find`/`grep` on them are expected.
+  projects. Permission errors from `find`/`grep` on them are expected. A file you create under such a name
+  (`secrets.md`, `credentials.json`) becomes operator-only on write, whatever it holds, and you cannot read it again.
 - Denial logs (journald, the audit log, `/var/log/ai-tools`) are unreadable. Surface the blocked operation instead
   of investigating the denial.
