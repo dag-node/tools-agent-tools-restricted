@@ -198,7 +198,7 @@ what label a file gets or which paths may start a session — `ai-tools-run` sti
 at `<version-dir>/bin/<launcher>` and requires the resolved target to stay inside that version directory (see
 [launch](launch.rule.md)).
 
-## `entrypoint_fcontext` is what the audit reader resolves a record to
+## `entrypoint_fcontext` and `entrypoint_link_fcontext` are what the audit reader resolves a record to
 
 The kernel records an exec of an agent entrypoint made from inside a session — the SELinux core module audits that one
 access — and `ai-tools audit` resolves each record's exec'd file to an agent by matching it against each entrypoint

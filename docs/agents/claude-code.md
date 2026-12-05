@@ -55,7 +55,7 @@ and the next session starts from the file.
 | `DISABLE_AUTOUPDATER` | `1` | `session-env.d/claude-code.pins.env.sh` | The agent's Node tree is read-only to the session; updates run out-of-band via the toolchain updater. |
 | `HOME`, `SHELL`, `PATH` | sandbox paths | `ai-tools-run` `--setenv` | Structural pins coupled to the sandbox layout — do not override. |
 | `CLAUDE_CONFIG_DIR`, `NODE_COMPILE_CACHE` | sandbox paths | `session-env.d/claude-code.pins.env.sh` | The agent's own structural pins, sourced into every session after the integrations so they win over an integration's — do not override. |
-| `TERM`, `COLORTERM`, `LANG`/`LC_*`, `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY`, `XDG_RUNTIME_DIR` | forwarded from operator | `ai-tools-run` `--setenv` | Terminal, locale, and outbound-proxy shaping imported by name from the operator's environment. |
+| `TERM`, `COLORTERM`, `LANG`, `LANGUAGE`, `LC_ALL`, `LC_CTYPE`, `LC_MESSAGES`, `LC_COLLATE`, `LC_NUMERIC`, `LC_TIME`, `LC_MONETARY`, `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY`, `XDG_RUNTIME_DIR` | forwarded from operator | `ai-tools-run` `--setenv` | Terminal, locale, and outbound-proxy shaping imported by name from the operator's environment. |
 
 `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1` subsumes `DISABLE_TELEMETRY`,
 `DISABLE_ERROR_REPORTING`, `DISABLE_FEEDBACK_COMMAND`,

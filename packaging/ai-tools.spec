@@ -456,8 +456,8 @@ install -m 0644 src%{ai_libdir}/assets-bindings.d/ai-tools.conf %{buildroot}%{ai
 # The operator's bindings, for sets of other publishers; shipped empty so the directory is root's before a file lands.
 install -d -m 0755 %{buildroot}%{_sysconfdir}/ai-tools/assets-bindings.d
 # The shared confinement shim. Base-owned and agent-agnostic: it resolves which agent may launch
-# from the manifests, so an ai-tools-agents-* package ships only its wrapper, manifest, and
-# session-env fragment, and one sudoers grant serves every agent.
+# from the manifests, so an ai-tools-agents-* package ships its launcher symlink, manifest and
+# session-env files, and one sudoers grant serves every agent.
 install -d -m 0755 %{buildroot}/opt/ai-tools/bin
 install -m 0550 src/opt/ai-tools/bin/ai-tools-run.sh %{buildroot}/opt/ai-tools/bin/ai-tools-run
 # PATH ordering fragment for operator shells; ai-tools-admin wires the source line into

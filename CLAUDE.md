@@ -342,7 +342,7 @@ not gaps, so a reader tells bounded design from an oversight:
   in [messaging](.claude/rules/messaging.rule.md).
 - **One confinement shim serves every agent.** `/opt/ai-tools/bin/ai-tools-run` is `ai-tools-base`-owned
   and agent-agnostic; an `ai-tools-agents-*` package ships its launcher (a symlink to the one launch wrapper), its
-  manifest, and its session-env fragment, and inherits the single `%ai-ops` sudoers grant rather than adding one. See
+  manifest, and its session-env files, and inherits the single `%ai-ops` sudoers grant rather than adding one. See
   [launch](.claude/rules/launch.rule.md).
 - **Root sudo-helpers** live under `/usr/local/libexec/ai-tools/`, one fixed-path `ai-tools-<verb>` executable
   per privileged operation; the directory listing is the set, and which route reaches each one — the CLI over `sudo`,

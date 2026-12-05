@@ -62,12 +62,13 @@
 # already read them) and the scan stays on one filesystem (`-xdev`).
 #
 # Handback socket down: every CHOWN runs over _AI_TOOLS_SESSION_SWEEP__HANDBACK_SOCKET, so a socket that is not
-# listening fails every hand-back. Each pass checks the socket first and, when it is down, skips its walk, leaves
-# the sweep marker where it was and records the STRANDED count rather than tallying failed calls --
-# and the session-start pass emits a distinct NOTICE naming the fix instead of a reassuring "Reclaimed N". Every pass
-# otherwise counts CONFIRMED hand-backs (client exit 0), not attempts, and logs the calls that failed in one warning.
-# The socket is a data-ownership convenience, not a confinement boundary (the user:<operator> ACL keeps <you> reading
-# agent files regardless), so this warns and proceeds -- it never blocks a session.
+# listening fails every hand-back. Each pass checks the socket first and, when it is down, skips its walk and logs
+# that the paths stay @SANDBOX_USER@-owned, naming the reclaim command, rather than tallying failed calls. The work-tree
+# pass leaves the sweep marker where it was, and the session-start pass counts the STRANDED .git paths and emits
+# a distinct NOTICE naming the fix instead of a reassuring "Reclaimed N". Every pass otherwise counts CONFIRMED
+# hand-backs (client exit 0), not attempts, and logs the calls that failed in one warning. The socket is
+# a data-ownership convenience, not a confinement boundary (the user:<operator> ACL keeps <you> reading agent files
+# regardless), so this warns and proceeds -- it never blocks a session.
 #
 # The state files (.sweep-marker, .session-active) live in the directory the stub passes, its own -- the agent's config
 # directory, whose name its manifest declares -- so this library does not name an agent (ownership-and-hooks.rule.md).

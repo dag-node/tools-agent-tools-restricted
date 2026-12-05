@@ -11,9 +11,10 @@
 # The decision is pure (ai_tools_path_order__evaluate) and the probing is separate, the split confinement.lib.sh makes
 # for the launch decision, so the truth table is driven in tests/unit/path-order.sh against no account at all.
 # The callers: `atr admin operators add` (asks, then wires), `atr status` (re-checks, from the operator's own shell),
-# `atr admin system bootstrap` (names each operator whose shell reaches an agent elsewhere), and the base package's
-# %post (repoints an init file that still sources the fragment's former path, and names the operators it could not write
-# for).
+# `atr admin system bootstrap` (names each operator whose shell reaches an agent elsewhere), the base package's %post
+# (repoints an init file that still sources the fragment's former path, and names the operators it could not write
+# for), and `install.sh`, which repoints as the %post does and names each operator whose shell reaches an agent
+# elsewhere.
 #
 # It reports where a name resolves and does not decide any access question, so a reading it cannot take yields `unknown`
 # and the caller asks or reports rather than refusing.
