@@ -1040,9 +1040,10 @@ sel_disable() {
 }
 
 # _restore_group_static_labels: after a group is loaded or unloaded, restore the labels its static file contexts decide.
-# The one tree a group's .fc names is the sandbox-clone area (the dotnet group maps a clone's build output
-# to ai_tools_project_build_t), so that is what is restored; a claimed project's build rule is a per-project local rule
-# written at claim time and is not the group's.
+# The restore is a provision for a group that ships file contexts: no shipped group's .fc holds a rule, and the one tree
+# a module's .fc reaches is the sandbox-clone area, which the layout module (ai_tools_dotnet) types by mapping a clone's
+# build output to ai_tools_project_build_t, so that area is what is restored; a claimed project's build rule is
+# a per-project local rule written at claim time and is not the group's.
 #
 # A clone is a tree the sandbox account can write, so the walk runs through ai-tools-relabel-tree, the descriptor-pinned
 # walker, which labels the entry it holds open and so walks whatever process of that account is live (cli.rule.md,

@@ -1301,9 +1301,9 @@ case "${ACTION}" in
     log "loading group: ai_tools_${name}"
     _locked semodule -i "${POLICY_DIR}/ai_tools_${name}.pp"
     ok "group '${name}' enabled"
-    # A group may ship file contexts of its own (dotnet maps a clone's build output), so the labels are re-applied
-    # after the load: the project sweep re-asserts each project's rules, and the clone restorecon picks up any static
-    # rule the group added.
+    # The labels are re-applied after the load as a provision for a group that ships file contexts of its own, which no
+    # shipped group does (the layout module, ai_tools_dotnet, is what maps a clone's build output): the project sweep
+    # re-asserts each project's rules, and the clone restorecon picks up any static rule the group added.
     log "re-applying labels for the expanded rule set"
     _locked for_each_project _label_project
     _label_sandbox_clones

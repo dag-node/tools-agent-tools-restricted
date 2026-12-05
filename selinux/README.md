@@ -142,8 +142,10 @@ Both front doors read the same group registry (`selinux-groups.lib.sh`),
 so they agree on which groups exist and which are stable. Promoting a group
 to stable — after its rules are audited — means marking it `stable`
 in that library; `shipped-modules.sh` derives the shipped set from that field,
-so no packaging file names the group. `disable-group` works for any loaded
-group through either door.
+so no packaging file lists the shipped groups; the policy package's `%post`
+writes out the rows for a group's former module name, since a scriptlet runs
+under `/bin/sh` and does not read the registry. `disable-group` works for any
+loaded group through either door.
 
 ## Building from source
 
