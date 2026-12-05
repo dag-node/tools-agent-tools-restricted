@@ -6,6 +6,8 @@ paths:
   - "src/usr/local/lib/ai-tools/agents.d/claude-code.conf"
   - "src/usr/local/lib/ai-tools/session-env.d/claude-code.env.sh"
   - "src/usr/local/lib/ai-tools/session-env.d/claude-code.pins.env.sh"
+  - "src/etc/ai-tools/prompts/claude-system-prompt.md"
+  - "src/etc/ai-tools/endpoints/custom-claude-endpoint.conf"
 ---
 
 # The claude-code agent
@@ -18,8 +20,9 @@ The **provider seam** these plug into — manifests, fail-closed enablement, the
 to a different file set and a different question (what the harness may run), not because the two domains are unrelated.
 
 `ai-tools-agents-claude-code-restricted` ships the `claude` launcher symlink, the launch hook, the manifest, the session
-pins and the session-env fragment, the two resolver libraries, and the agent's config directory. It does not add
-a sudoers rule: it inherits the single `%ai-ops` grant on the shared shim.
+pins and the session-env fragment, the two resolver libraries, the release key, the prompt and endpoint templates,
+and the agent's config directory with its hooks and `settings.json`. It does not add a sudoers rule: it inherits
+the single `%ai-ops` grant on the shared shim.
 
 ## What the manifest declares
 
@@ -28,18 +31,20 @@ a sudoers rule: it inherits the single `%ai-ops` grant on the shared shim.
 | field | value | read by |
 |---|---|---|
 | `npm_package` | `@anthropic-ai/claude-code` | `ai-tools-bootstrap`, `nvm-update` — what to install |
-| `launcher` | `claude` | `ai-tools-launcher-symlink` (which link it may write), `ai-tools-run` (which executables may start a session) |
+| `launcher` | `claude` | which command name selects the agent, which launcher symlink may be written, and which executables may start a session |
 | `display_name` | `Claude Code` | the launch banner, the unit description |
+| `launch_hook` | `yes` | the launch wrapper — sources this agent's hook after the gates ([The launcher and its launch hook](#the-launcher-and-its-launch-hook-launchdclaude-codesh)) |
 | `handback` | `hooks` | `ai-tools-run` — this agent converges the tree itself, so the shim does not add a session-end sweep |
 | `config_dir` | `.claude` | the control-plane mode/label/seeding set, and `→ ai_tools_home_t` |
 | `skills_dir` / `subagents_dir` | `skills` / `agents` | where shared assets are symlinked in ([shipped-assets](shipped-assets.rule.md)) |
+| `asset_profiles` | `[skills.portable.v1, skills.dynamic.v1, subagents.claude.v1]` | the assets reconcile — the asset formats this agent implements, which decide whether an asset requiring a profile links for it ([shipped-assets](shipped-assets.rule.md)) |
 | `memory_file` | `CLAUDE.md` | where the shared orientation text is symlinked in — the one filename this product reads as user-scope instructions ([shipped-assets](shipped-assets.rule.md)) |
 | `entrypoint_fcontext` | a regex ending `…/@anthropic-ai/claude-code/bin/claude\.exe` | `ai-tools-relabel-agent` — which file takes `ai_tools_exec_t` |
 | `entrypoint_link_fcontext` | a regex ending `…/claude-code/node_modules/@anthropic-ai/claude-code-linux-[a-z0-9-]+/claude` | `ai-tools-relabel-agent`, `ai-tools-audit` — the platform package's name for that file, which takes the same type |
 | `default_enable` | `no` | the agents' baseline is empty: `ai-tools-bootstrap` writes the enabled set, so this agent runs where the operator chose it ([providers](providers.rule.md)) |
 | `release_manifest_url` / `release_key` / `release_fingerprint` | the vendor's per-release `manifest.json` template under `downloads.claude.ai`, the key file `keys/claude-code.asc` this package ships, and that key's fingerprint | `entrypoint-verify.lib.sh` — proves the installed `claude.exe` is the binary Anthropic published; the fields and the pin they feed are in [providers](providers.rule.md) and [updater](updater.rule.md) |
 
-What `handback=hooks` switches off, and why `config_dir` must match the directory the fragment pins
+What `handback=hooks` switches off, and why `config_dir` must match the directory the pins file pins
 as `CLAUDE_CONFIG_DIR`, are the seam's rules ([providers](providers.rule.md)).
 
 ## The resolution chain is three links, and each consumer takes a different one

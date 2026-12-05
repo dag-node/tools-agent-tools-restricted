@@ -4,6 +4,7 @@ paths:
   - "selinux/policy/*.fc"
   - "selinux/policy/*.if"
   - "selinux/policy/Makefile"
+  - "selinux/policy/shipped-modules.sh"
   - "selinux/install-selinux.sh"
   - "selinux/avc/*.sh"
   - "packaging/ai-tools.spec"
@@ -184,11 +185,11 @@ changing it afterwards. `ai_tools.fc` deliberately leaves the whole nvm tree at 
 and `ai_tools.te` grants `manage_*_pattern` only for the types it declares for the agent's own trees —
 `ai_tools_project_t`, `ai_tools_project_build_t` (the build output inside a project, see [dotnet](dotnet.rule.md)),
 `ai_tools_home_t`, `ai_tools_tmp_t`. None of them appears in the exec chain: the versioned launcher symlink is `bin_t`,
-the agent's package directory `lib_t`, and the entrypoint `ai_tools_exec_t`, on which `ai_tools_t` holds
-`execute_no_trans` plus what `application_domain` gives (entrypoint/read/getattr), and no other permission.
-The `execute_no_trans` grant is the one access the module also audits (`auditallow`, beside the grant in `ai_tools.te`):
-an exec through it is an entrypoint started from inside a session, the kernel writes an AVC `granted` record for each,
-and `atr audit` reads those back ([launch](launch.rule.md), [cli](cli.rule.md)).
+the agent's package directory `lib_t`, and the entrypoint `ai_tools_exec_t`, on which the module grants `ai_tools_t`
+`execute_no_trans` plus what `application_domain` gives (`entrypoint`, and `getattr open read map execute ioctl lock`),
+and no write permission. The `execute_no_trans` grant is the one access the module also audits (`auditallow`, beside
+the grant in `ai_tools.te`): an exec through it is an entrypoint started from inside a session, the kernel writes an AVC
+`granted` record for each, and `atr audit` reads those back ([launch](launch.rule.md), [cli](cli.rule.md)).
 
 A vendored helper a package ships beside its entrypoint keeps `lib_t`, which the domain may **execute** — codex's `rg`,
 `zsh` and `bwrap` all start inside a session, as does every `bin_t` file under `corecmd_exec_bin` — so what the entry
@@ -359,25 +360,28 @@ rule sets:
   on an enforcing host) are on the **shipped set**: compiled as `ai_tools_<group>.pp` beside the core
   in `/usr/share/selinux/packages/ai-tools/` (how, and by what, is in [How the policy ships](#how-the-policy-ships)),
   where `atr admin selinux groups enable <name>` `semodule`-loads one on an installed host without a source tree
-  or `selinux-policy-devel`, then restores the labels the group's own file contexts decide (the sandbox-clone area).
-  A bare `selinux groups` lists them and `selinux groups disable <name>` rounds it out, working for any loaded group.
-  The spelling these commands take is set by [cli-grammar](cli-grammar.rule.md).
+  or `selinux-policy-devel`, then restores the sandbox-clone area, the tree a group that ships file contexts would type;
+  no shipped group has file contexts of its own, and the layout module is what types that area. A bare `selinux groups`
+  lists them and `selinux groups disable <name>` rounds it out, working for any loaded group. The spelling these
+  commands take is set by [cli-grammar](cli-grammar.rule.md).
 - **Experimental** groups are unaudited drafts and are **off the shipped set**; `atr admin selinux groups enable`
   refuses one and points at the source workflow rather than loading an unaudited module. They are compiled and verified
   from a source checkout — `sudo selinux/install-selinux.sh enable-group <name>` (which compiles from `.te`/`.fc`, then
-  loads, then re-runs the project and clone label sweeps, since a group may ship file contexts of its own;
-  `disable-group` sweeps the same way after the unload) plus the `avc/` bring-up loop. Promoting one to stable means
-  marking it `stable` in the registry: the shipped set is derived from that field, so no packaging file names the group.
+  loads, then re-runs the project and clone label sweeps, a provision for a group that ships file contexts of its own,
+  which no shipped group does; `disable-group` sweeps the same way after the unload) plus the `avc/` bring-up loop.
+  Promoting one to stable means marking it `stable` in the registry: the shipped set is derived from that field, so no
+  packaging file lists the shipped groups; the selinux `%post` writes the former-module rows out, since a scriptlet runs
+  under `/bin/sh` and does not source the registry.
 
 A group is named for the capability it grants, never for a toolchain, so an administrator reads each as the class
 of access it is. What a toolchain needs is its integration manifest's to say (`selinux_groups`, read by the status
 reports to name the groups not loaded) — and where a toolchain's output layout must be typed at creation, its manifest
 names a **layout module** (`selinux_layout_module`, `ai_tools_dotnet` for .NET), a policy module that carries file
-transitions and file contexts and does not add any permission. A layout module is not a group and not a consent point:
-it loads with its integration (the integration's `bootstrap`, the policy package's `%post` for every installed
-integration declaring one, and `install-selinux.sh install`/`rebuild` from source), is unloaded by the integration's
-erase, and is on the shipped set like a stable group, derived from the manifest that declares it. The keys are
-in `ai-tools-providers(5)`; the one layout module and the groups it serves are in [dotnet](dotnet.rule.md).
+transitions and file contexts and does not add any effective permission. A layout module is not a group and not
+a consent point: it loads with its integration (the integration's `bootstrap`, the policy package's `%post` for every
+installed integration declaring one, and `install-selinux.sh install`/`rebuild` from source), is unloaded
+by the integration's erase, and is on the shipped set like a stable group, derived from the manifest that declares it.
+The keys are in `ai-tools-providers(5)`; the one layout module and the groups it serves are in [dotnet](dotnet.rule.md).
 
 Enabling an optional policy group widens what SELinux permits but does not lift the seccomp filter. Of the optional
 groups only `podman` creates namespaces (rootless containers need user+mnt+pid+ipc+net+uts), so `RestrictNamespaces=yes`
@@ -590,20 +594,21 @@ properties meet at that boundary:
   distribution. `selinux/policy/shipped-modules.sh` derives the set from the registry's `stability` field
   and the `selinux_layout_module` key of each integration manifest under `src/`; `%build`, `%install`, and `%files`
   (through a file list `%install` writes) read that one derivation, so promoting a group or adding a layout module edits
-  the registry or a manifest and no packaging file. No compiled module is tracked: `.gitignore` covers `*.pp`,
-  `make dist` refuses a tarball carrying one, and `tests/unit/selinux-groups.sh` fails on a tracked one, since a tracked
-  binary was built on some other host's headers and no review can read it. A source install compiles the same set
-  from the checkout — `install-selinux.sh build`, which `install.sh` runs — and stages it in that same package
-  directory. A `.pp` already in the checkout is read before `make` decides by mtime: `selinux-groups.lib.sh` reads
-  the module version from its header and the range this host's `checkmodule -V` prints, and one outside the range (a
-  checkout copied from a host on another distribution) is compiled unconditionally where the toolchain is present
-  and refused with the toolchain named where it is not, so `semodule` is not handed a module it refuses; a version
-  or a range that cannot be read leaves the module to `make`. Where SELinux is active and `selinux-policy-devel` is
-  absent, `install.sh` refuses the SELinux step and names the package, so the absent modules are reported at install
-  rather than met later as a launch the preflight refuses. The container self-tests compile in each image and assert
-  the packaged set against the derivation (`rpm -qlp`), so an interface that does not resolve on a distribution fails
-  that distribution's build; they do not load a module (`getenforce` is `Disabled` in a container), so a rule that fails
-  to load is caught on an enforcing host only.
+  the registry or a manifest and no packaging file, unless the group carries a former module, whose row the selinux
+  `%post` writes out. No compiled module is tracked: `.gitignore` covers `*.pp`, `make dist` refuses a tarball carrying
+  one, and `tests/unit/selinux-groups.sh` fails on a tracked one, since a tracked binary was built on some other host's
+  headers and no review can read it. A source install compiles the same set from the checkout —
+  `install-selinux.sh build`, which `install.sh` runs — and stages it in that same package directory. A `.pp` already
+  in the checkout is read before `make` decides by mtime: `selinux-groups.lib.sh` reads the module version from its
+  header and the range this host's `checkmodule -V` prints, and one outside the range (a checkout copied from a host
+  on another distribution) is compiled unconditionally where the toolchain is present and refused with the toolchain
+  named where it is not, so `semodule` is not handed a module it refuses; a version or a range that cannot be read
+  leaves the module to `make`. Where SELinux is active and `selinux-policy-devel` is absent, `install.sh` refuses
+  the SELinux step and names the package, so the absent modules are reported at install rather than met later
+  as a launch the preflight refuses. The container self-tests compile in each image and assert the packaged set
+  against the derivation (`rpm -qlp`), so an interface that does not resolve on a distribution fails that distribution's
+  build; they do not load a module (`getenforce` is `Disabled` in a container), so a rule that fails to load is caught
+  on an enforcing host only.
 - **Licence.** A compiled `.pp` embeds macro expansions from the SELinux reference policy, so it is `GPL-2.0-or-later`
   while the rest of the stack is `AGPL-3.0-only`. Everything under `selinux/policy/` carries that identifier:
   the `.te`/`.if`/`.fc` sources (they call refpolicy interfaces that expand on compile) and the scripts controlling

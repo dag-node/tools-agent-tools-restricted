@@ -181,13 +181,15 @@ of attempts would then report work that did not happen. So the sweeps and the re
 because `ai-tools-chown` exits 0 both for a path it handed back and for one it deliberately left alone (an excluded
 path, a hardlinked file, a secret-named one it quarantined elsewhere) — the walk selected `SANDBOX_USER`-owned paths,
 so a path no longer owned by that account is one the call changed, and the paths left as they were are reported beside
-the handbacks rather than folded into them. A down socket makes each pass skip its walk, record the stranded count
-and leave the sweep marker where it was. A call that fails on a walk that ran is logged and does not hold the marker,
-since a path the helper refuses for good would pin it; the path stays `SANDBOX_USER`-owned for the next `session-start`
-pass. The `session-start` pass — the one the operator reads — surfaces a distinct `SessionStart` NOTICE naming the fix
-(`systemctl enable --now ai-tools-handback.socket`, then `atr projects handback <project>`) whenever agent-owned `.git`
-paths are stranded, instead of the "reclaimed N" wording. `ai-tools-run`'s launch-time preflight is the front-line
-detector for the same condition (see [launch](launch.rule.md), [handback-bridge](handback-bridge.rule.md)).
+the handbacks rather than folded into them. A down socket makes each pass skip its walk and log that the paths stay
+`SANDBOX_USER`-owned, naming the reclaim command; the work-tree pass leaves the sweep marker where it was,
+and the `session-start` pass also counts the stranded `.git` paths. A call that fails on a walk that ran is logged
+and does not hold the marker, since a path the helper refuses for good would pin it; the path stays `SANDBOX_USER`-owned
+for the next `session-start` pass. The `session-start` pass — the one the operator reads — surfaces a distinct
+`SessionStart` NOTICE naming the fix (`systemctl enable --now ai-tools-handback.socket`, then
+`atr projects handback <project>`) whenever agent-owned `.git` paths are stranded, instead of the "reclaimed N" wording.
+`ai-tools-run`'s launch-time preflight is the front-line detector for the same condition (see [launch](launch.rule.md),
+[handback-bridge](handback-bridge.rule.md)).
 
 ## Setgid normalization <a id="ref-section-y9z4"></a>
 

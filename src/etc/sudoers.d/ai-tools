@@ -14,7 +14,7 @@
 #      session; see the security note in this file)
 #
 # One rule serves every agent, because it names the shared agent-agnostic shim: a second agent
-# package ships its own wrapper and inherits this grant rather than adding one. A group rule
+# package ships its launcher symlink and inherits this grant rather than adding one. A group rule
 # (`%ai-ops`) likewise covers every operator from one static drop-in, so there is no per-operator
 # line to generate.
 #

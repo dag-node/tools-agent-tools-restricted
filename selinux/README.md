@@ -91,7 +91,7 @@ by default**, each named for the capability it grants:
 | `netadmin` | `firewall-cmd` / `nmcli` D-Bus |
 | `podman`   | container runtime exec + image storage (still blocked by the namespace filter — see the confinement rule) |
 | `tmpmap`   | mmap of the agent's own `/tmp` files (`dotnet` build, `git`/SQLite in `/tmp`) |
-| `memfdexec` | map+execute of the session's own memfd files, on a private type (.NET apphost/JIT: `dotnet run`, ASP.NET Core, `xunit.v3`); disjoint from `tmpmap` |
+| `memfdexec` | open, read, write, getattr, map and execute of the session's own memfd files, on a private type (.NET apphost/JIT: `dotnet run`, ASP.NET Core, `xunit.v3`); disjoint from `tmpmap` |
 | `localipc` | unix sockets and FIFOs under `/tmp` and the home state, connect to the domain's own sockets and to an unreserved or ephemeral TCP port on any host (Claude Code background sessions and session messaging, codex's app-server, `dotnet test`, multi-node MSBuild, a dev server and its browser) |
 | `buildexec` | execute on a project's build output — the directories an integration's manifest names and its layout module types; a script written there runs too — see [dotnet.rule.md](../.claude/rules/dotnet.rule.md) |
 
@@ -142,8 +142,10 @@ Both front doors read the same group registry (`selinux-groups.lib.sh`),
 so they agree on which groups exist and which are stable. Promoting a group
 to stable — after its rules are audited — means marking it `stable`
 in that library; `shipped-modules.sh` derives the shipped set from that field,
-so no packaging file names the group. `disable-group` works for any loaded
-group through either door.
+so no packaging file lists the shipped groups; the policy package's `%post`
+writes out the rows for a group's former module name, since a scriptlet runs
+under `/bin/sh` and does not read the registry. `disable-group` works for any
+loaded group through either door.
 
 ## Building from source
 

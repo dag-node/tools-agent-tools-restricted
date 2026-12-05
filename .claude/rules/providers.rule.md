@@ -8,6 +8,9 @@ paths:
   - "src/usr/local/lib/ai-tools/launch.d/**"
   - "src/usr/local/lib/ai-tools/admin-commands.d/**"
   - "src/usr/local/share/man/man5/ai-tools-project-registry.5"
+  - "src/usr/local/share/man/man5/ai-tools-providers.5"
+  - "src/usr/local/share/man/man5/ai-tools-operator.conf.5"
+  - "src/etc/ai-tools/operator.conf"
 ---
 
 # Provider manifests, enablement, and integrations
@@ -78,9 +81,9 @@ which is the `<name>` domain of `ai-tools-admin`. A package with commands of its
 gated on provider enablement — a rule is inert unless the agent runs the command it matches — so it is a rule-set name
 rather than a provider capability.
 
-`ai-tools-base` owns the four directories (`agents.d`, `integrations.d`, `session-env.d`, `admin-commands.d`), ships
-`providers.lib.sh`, and owns both readers — the `ai-tools-run` shim and the `ai-tools-admin` dispatcher; each member
-package ships only its own files into them.
+`ai-tools-base` owns the provider directories (`agents.d`, `integrations.d`, `session-env.d`, `launch.d`,
+`admin-commands.d`), ships `providers.lib.sh`, and owns their readers: the `ai-tools-run` shim, the launch wrapper
+and the `ai-tools-admin` dispatcher; each member package ships only its own files into them.
 
 ## Agent identity is manifest data
 
@@ -133,8 +136,9 @@ so the base SELinux module declares **neither** and the manifest carries both:
 | `config_dir` | the agent's control-plane directory, one component under `/opt/ai-tools` | `ai_tools_home_t` | the confined session cannot write its own state (the home root is `usr_t`) |
 
 `ai-tools-relabel-agent` registers each as a local `semanage fcontext` rule and relabels what it matches (see
-[updater](updater.rule.md)). `entrypoint_link_fcontext` is read by that helper and by the audit reader alone:
-the launcher target is matched against `entrypoint_fcontext`, so no writer of the launcher chain links a launcher
+[updater](updater.rule.md)). `entrypoint_link_fcontext` is read through `relabel.lib.sh` — by that helper,
+`install-selinux.sh`'s apply and verify pass, `atr admin status` and the policy erase — and by the audit reader;
+the launcher target is matched against `entrypoint_fcontext` alone, so no writer of the launcher chain links a launcher
 at a name the second pattern alone covers. Why a second name takes a rule of its own, and the read that reports a name
 the file-context database maps to another type, are [updater](updater.rule.md)'s. A second agent package therefore
 brings both its binary and its state directory into this policy without touching the base.
@@ -142,8 +146,8 @@ brings both its binary and its state directory into this policy without touching
 `config_dir` is more than a label: the agent's package **owns that directory** and the files in it (`settings.json`,
 the hooks), while the base pins its mode (`CP_AGENT_CONFIG_MODE`, setgid+sticky) and resolves the set of them
 (`ai_tools_control_plane__list_agent_config_dirs` in `control-plane.lib.sh`) for the installer, the labelling,
-the managed-asset seeding, and the permission test. The agent's session-env fragment pins the same directory as its
-config variable (`CLAUDE_CONFIG_DIR`), so the manifest and the fragment must agree.
+the managed-asset seeding, and the permission test. The agent's pins file (`<name>.pins.env.sh`) pins the same directory
+as its config variable (`CLAUDE_CONFIG_DIR`), so the manifest and the pins file must agree.
 
 Two constraints keep that from being a label-anything primitive, and neither lives in the manifest:
 
@@ -179,8 +183,8 @@ exists rather than following or truncating what is there, so a collision — wit
 or with a file placed in that directory — is the refusal `MSG-A3S3` reports and never a write to something else.
 `tests/unit/launcher-target.sh` drives it.
 
-`ai_tools_providers__relink_launcher` refuses each input the table lists, reports it under its own code, and leaves
-npm's link in place — a launch then fails closed at the preflight, the state a host with no such key is in:
+`ai_tools_providers__relink_launcher` refuses each input the table lists, reports each under a code, and leaves npm's
+link in place — a launch then fails closed at the preflight, the state a host with no such key is in:
 
 | refused | why |
 |---|---|
@@ -198,7 +202,7 @@ what label a file gets or which paths may start a session — `ai-tools-run` sti
 at `<version-dir>/bin/<launcher>` and requires the resolved target to stay inside that version directory (see
 [launch](launch.rule.md)).
 
-## `entrypoint_fcontext` is what the audit reader resolves a record to
+## `entrypoint_fcontext` and `entrypoint_link_fcontext` are what the audit reader resolves a record to
 
 The kernel records an exec of an agent entrypoint made from inside a session — the SELinux core module audits that one
 access — and `ai-tools audit` resolves each record's exec'd file to an agent by matching it against each entrypoint
@@ -332,10 +336,11 @@ and compare realpath-normalized values, so a commented or quoted entry is never 
 readers — the launch wrapper and each walking helper — take their two arrays from one loader and one matcher ([The
 gate-side read of the project registry](#the-gate-side-read-of-the-project-registry)).
 
-The same library owns the **editing** of that file — `_state`, `_add`, `_remove`, `_enable`, `_disable` — because all
-three of its writers (the CLI, the `ai-tools-allowlist` root helper, and `install.sh`) must agree with its readers
-about what a line matches. A writer with its own matcher is a project that stays reachable after a "removal". The state
-model those functions implement, and the rules they enforce on every caller, are in [cli](cli.rule.md).
+The same library owns the **editing** of that file — `ai_tools_conf__read_allowlist_state`
+and `ai_tools_conf__allowlist_{add,remove,enable,disable}` — because all three of its writers (the CLI,
+the `ai-tools-allowlist` root helper, and `install.sh`) must agree with its readers about what a line matches. A writer
+with its own matcher is a project that stays reachable after a "removal". The state model those functions implement,
+and the rules they enforce on every caller, are in [cli](cli.rule.md).
 
 It owns the one **write of a `KEY=value` file** for the same reason. `ai_tools_conf__set_key <file> <KEY> <value>`
 writes a scalar as `KEY="value"` and `ai_tools_conf__set_list <file> <KEY> <item>...` writes a list as `KEY=[a, b]`,
@@ -524,10 +529,10 @@ for `secret-patterns`, that a pattern listed there **replaces** the built-in bas
 A drop-in directory read after `operator.conf` would end the reconciliation question outright: the package would own
 the defaults and the documentation, the host only its own fragments, and the two would never share a file.
 
-Nine options do not earn it. A `.d` directory is not one convention but several — `sysctl.d` takes the last assignment,
-`sshd_config.d` the first — so its semantics cannot be inferred from having seen another, and it becomes one more thing
-to learn before an upgrade is predictable. That price is worth paying against a file large enough to make hand-merging
-error-prone, and not before.
+The options `operator.conf` holds do not earn it. A `.d` directory is not one convention but several — `sysctl.d` takes
+the last assignment, `sshd_config.d` the first — so its semantics cannot be inferred from having seen another, and it
+becomes one more thing to learn before an upgrade is predictable. That price is worth paying against a file large enough
+to make hand-merging error-prone, and not before.
 
 ## Enablement is fail-closed
 
@@ -538,7 +543,8 @@ grammar](#the-shared-config-grammar-conflibsh)) gates each kind:
   ignored, so an operator's explicit list always wins.
 - **key absent** → enabled = installed providers with `default_enable=yes` (the baseline). Both keys ship commented
   in the template, so a fresh or upgraded host (whose `%config(noreplace)` file may predate them) runs the baseline.
-- **config malformed or untrusted** → treated as absent (the baseline; never "enable all").
+- **config untrusted** → treated as absent (the baseline; never "enable all"); **a list the grammar refuses** →
+  the empty set.
 - **config present, trusted, and unreadable to the reader** → its own gate state, `unreadable`: the trust predicate
   reads the file with `stat` alone, so a `0600 root:root` file passes it while the sandbox account's read of the content
   fails. The enabled set is the baseline, as for an untrusted file, and the state is reported under `MSG-V2R5`
@@ -574,8 +580,9 @@ The inputs this rule states decide which agents get installed and what environme
 that reads them runs **as `SANDBOX_USER`** (`ai-tools-run`, `nvm-update`). So each input is honored only while
 `ai_tools_conf__is_trusted` holds for it — it exists, is not a symlink, is owned by root, and is writable by neither
 group nor other — and so is the **directory** holding it, since a group-writable directory lets a non-root writer unlink
-a root-owned file and put its own in that name. Each refusal moves to *less* access and is reported (stderr
-for the operator, journald for the trail), never silently:
+a root-owned file and put its own in that name. Each refusal moves to *less* access and is reported, never silently:
+an agent refusal reaches the operator's terminal through the launch wrapper's own read and the journal for the trail,
+and an integration refusal the shim reads is reported in the journal:
 
 | untrusted input | verdict |
 |---|---|
@@ -587,7 +594,7 @@ for the operator, journald for the trail), never silently:
 | `launch.d` or a declared launch hook | the launch is refused |
 | `admin-commands.d` | no contributed command dispatches at all |
 | one command fragment | that one domain does not dispatch |
-| `/usr/local/lib/ai-tools` itself | no integration env at all (`ai-tools-run`'s bootstrap check) |
+| `/usr/local/lib/ai-tools` itself | the launch is refused (`ai-tools-run`'s bootstrap check) |
 
 A refusal reports the owner uid and the mode the predicate read, against what it requires
 (`ai_tools_conf__read_untrusted_reason`). What that uid means under the reader's uid map, and where every reader runs,
@@ -596,7 +603,7 @@ map's](#the-uid-a-trust-predicate-reads-is-the-readers-uid-maps).
 
 Trust bootstraps on the lib directory, which `ai-tools-run` checks inline before sourcing anything from it —
 the predicate that checks everything else lives inside it. `0751 root:SANDBOX_GROUP` on that directory is therefore
-load-bearing, not housekeeping, and `tests/integration/perms.sh` asserts it along with the four provider directories.
+load-bearing, not housekeeping, and `tests/integration/perms.sh` asserts it along with the provider directories.
 
 The last two rows carry the predicate one step further out than the rest of this table: what they gate is not
 what a confined session receives but what **root executes**, since `ai-tools-admin` execs a fragment as root. The reader
@@ -715,9 +722,9 @@ hooks.
 
 `conf.lib.sh` is a **required** dependency: without it `providers.lib.sh` can neither parse a manifest nor tell
 a trusted input from a planted one, and guessing either is the fail-open this seam exists to prevent. It therefore
-returns non-zero and does not define any resolver, so every consumer loads it as `source … && declare -F <resolver>`
-and falls back when that fails — Node-only for `ai-tools-bootstrap`, npm-only for `nvm-update`, no integration env
-for `ai-tools-run`.
+returns non-zero and does not define any resolver. `ai-tools-run` sources it bare under `set -e` and refuses the launch,
+as the launch wrapper does (`MSG-C2M7`, `MSG-C2C9`); `ai-tools-bootstrap` and `nvm-update` load it
+as `source … && declare -F <resolver>` and fall back when that fails — Node-only and npm-only.
 
 ## The `session-env.d` seam
 

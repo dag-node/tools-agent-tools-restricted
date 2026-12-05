@@ -6,8 +6,9 @@
 # to operator:ai-tools ownership. Codex's payload differs from claude's in the write tool: there is no Write|Edit
 # carrying a `file_path`; a file write is an `apply_patch` whose `tool_input` carries the whole patch text under one
 # of three keys (see PATCH_TOOL_NAME), so the paths are read out of the patch's `*** Add File:` / `*** Update File:` /
-# `*** Delete File:` lines. A `Bash` call carries `tool_input.command`, the same key as claude's, and is recorded alone:
-# a Bash-created file does not name a path here and is swept at turn end (the Stop hook) or at session end (the shim's
+# `*** Delete File:` / `*** Move to:` lines. A `Bash` call carries `tool_input.command`, the same key as claude's,
+# and is recorded alone: a Bash-created file does not name a path here and is swept at turn end (the Stop hook)
+# or at session end (the shim's
 # sweep).
 #
 # Runs as ai-tools. It deliberately does NOT pre-check the operator's project registry: that file lives

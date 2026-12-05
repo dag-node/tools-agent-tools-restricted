@@ -28,8 +28,8 @@
 #
 # Every step fails loudly with the cause logged to journald and /var/log/ai-tools/dotnet.log under the ai-tools-dotnet
 # tag, and the genuine no-ops (SELinux disabled, no policycoreutils, the ai_tools module not loaded) are recognized
-# and logged as such; the contract, the directory modes, and why the command applies no SELinux policy of its own are
-# in dotnet.rule.md.
+# and logged as such; the contract, the directory modes, and why the command does not add an effective SELinux
+# permission of its own are in dotnet.rule.md.
 #
 # Installed 0750 root:root at /usr/local/lib/ai-tools/admin-commands.d/dotnet, in a 0755 root:root directory: the agent
 # must not read or run a root command, and ai-tools-admin refuses the whole directory when either is writable by anyone
@@ -45,8 +45,8 @@ readonly OPERATOR_CONF="/etc/ai-tools/operator.conf"
 
 # The control-plane contract: CP_INTEGRATIONS is the one root every integration keeps its sandbox-side state
 # under, and the base's static file-context rule already maps that whole tree to ai_tools_home_t -- so this command
-# labels its state and does not touch SELinux policy. REQUIRED: without it this command's paths are unknown,
-# and guessing them would put the cache somewhere the policy does not cover. Bare source under `set -e`.
+# labels its state without a policy rule of its own. REQUIRED: without it this command's paths are unknown, and guessing
+# them would put the cache somewhere the policy does not cover. Bare source under `set -e`.
 # shellcheck source=SCRIPTDIR/../control-plane.lib.sh
 source /usr/local/lib/ai-tools/control-plane.lib.sh
 readonly STATE_DIR="${CP_INTEGRATIONS}/dotnet"
@@ -183,9 +183,10 @@ manifest_field() {
 }
 
 # load_layout_module : load this integration's SELinux layout module (selinux_layout_module in the manifest),
-# which types its build-output directories at creation and does not add any permission, so it loads with the integration
-# and is not an operator's choice. The policy package loads it too, for either package order in one transaction.
-# Best-effort with the consequence named: without it, build output is typed at the next relabel instead of when it is
+# which types its build-output directories at creation and does not add any effective permission, so it loads
+# with the integration and is not an operator's choice. The policy package loads it too, for either package order in one
+# transaction. Best-effort with the consequence named: without it, build output is typed at the next relabel instead
+# of when it is
 # created.
 load_layout_module() {
     local module pp

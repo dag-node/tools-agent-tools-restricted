@@ -12,6 +12,7 @@ paths:
   - "selinux/policy/ai_tools_dotnet.te"
   - "selinux/policy/ai_tools_dotnet.fc"
   - "src/usr/local/share/man/man5/ai-tools-providers.5"
+  - "packaging/ai-tools.spec"
 ---
 
 # Running .NET (CoreCLR) in the sandbox
@@ -62,8 +63,9 @@ cache), so a session gets dotnet only when `integration-dotnet` is in `AI_TOOLS_
   tools are **read-only** to the agent (root-only writes). The command does not create a directory itself, since
   the NuGet cache is sandbox-group-writable and a by-path `install -d` follows a link planted there; the reconcile is
   the one writer under the state root. The rows apply while the package's sentinel files exist,
-  so `ai-tools-admin system layout` reports their drift and a host without the package does not carry them. It applies
-  **no** SELinux policy of its own — the base's static rule on `integrations(/.*)?` already maps the whole tree
+  so `ai-tools-admin system layout` reports their drift and a host without the package does not carry them. Its
+  `bootstrap` loads the layout module and deletes the legacy local file-context rules, and does **not** add an effective
+  SELinux permission of its own — the base's static rule on `integrations(/.*)?` already maps the whole tree
   to `ai_tools_home_t`, so the type grants `ai_tools_t` the access (write on the cache, exec on the tools) while the DAC
   modes are the enforced read/write boundary. The rows carry that label and the reconcile applies it to each directory;
   a file a session creates under them takes the type from its parent at creation. The command does not run a recursive
@@ -101,16 +103,16 @@ group is enabled automatically.
 | group | grants | needed for |
 |---|---|---|
 | `tmpmap` | `ai_tools_tmp_t:file map` | NuGet **restore** and **build** — the runtime mmaps a shared-memory mutex under `/tmp/.dotnet/shm`. Also git/SQLite in `/tmp`. |
-| `memfdexec` | `map+execute` on `ai_tools_memfd_t`, the private type a tmpfs `type_transition` gives the memfds the session creates | **building/JIT-ing** an executable — CoreCLR maps generated code and the apphost from a memfd `PROT_EXEC`. `execmem` (base) covers anonymous exec; this covers a file-backed one, and only for a memfd this domain created itself. |
+| `memfdexec` | `open read write getattr map execute` on `ai_tools_memfd_t`, the private type a tmpfs `type_transition` gives the memfds the session creates | **building/JIT-ing** an executable — CoreCLR maps generated code and the apphost from a memfd `PROT_EXEC`. `execmem` (base) covers anonymous exec; this covers a file-backed one, and only for a memfd this domain created itself. |
 | `localipc` | unix sockets and FIFOs under `/tmp` and the home state, `connectto` on the domain's own stream sockets, TCP to an unreserved or ephemeral port (on any address: the grant is by port type), `getsid`, `/proc/sys/net` | **`dotnet test`** (diagnostic socket, test-host connect) and **multi-node MSBuild** (worker pipes); also a dev server and the browser driven against it, a language server |
 | `buildexec` | execute on `ai_tools_project_build_t` (`file { map execute execute_no_trans execmod }`), the base's build-output type | **running** an apphost/testhost/R2R image the agent built |
 
 **The layout module `ai_tools_dotnet` is not a group.** It carries the `bin`/`obj`/`artifacts` transitions
 and the sandbox-clone rule that put .NET's output on the build-output type at creation ([The build-output
-type](#the-build-output-type-and-what-scoping-to-it-does-and-does-not-do)), and it does not add any permission, so it is
-not an operator's consent point: `ai-tools-admin dotnet bootstrap` loads it where the policy package is installed,
-the policy package's `%post` loads the layout module of every installed integration that declares one
-(`selinux_layout_module`), the integration's `%postun` unloads it on final erase,
+type](#the-build-output-type-and-what-scoping-to-it-does-and-does-not-do)), and it does not add any effective
+permission, so it is not an operator's consent point: `ai-tools-admin dotnet bootstrap` loads it where the policy
+package is installed, the policy package's `%post` loads the layout module of every installed integration that declares
+one (`selinux_layout_module`), the integration's `%postun` unloads it on final erase,
 and `install-selinux.sh install`/`rebuild` compile and load it from source. Without it, output is typed at the next
 relabel instead of when it is created.
 
@@ -191,16 +193,16 @@ off by default. The narrowing is not presented anywhere as closing it.
 `bin`, `obj`, `publish` and `package` sit under it) is the declared set. `relabel.lib.sh` reads it from every
 **installed** integration manifest — installed, not enabled, since a label is a property of the tree and stays correct
 whichever integrations a later session enables — validates each name to one plain component, and writes a second
-per-project rule beside the project rule, `<dir>(/.*)?/(bin|obj|artifacts)(/.*)?`, so existing output at any depth takes
-the type at claim and at `install-selinux.sh relabel`. The same three names are literals in the layout module:
-`filetrans_pattern` rules in `ai_tools_dotnet.te` type a directory of that name at creation, for `ai_tools_t`
-and for the operator domains (`ai_tools_operator_domain`, see [confinement](confinement.rule.md)), so a fresh build
-and an operator's own build both land on the type with no relabel, and a static rule in `ai_tools_dotnet.fc` covers
-sandbox clones, which take no per-project rule. The three MUST agree: a name known to the manifest alone is typed only
-at the next relabel, and one known to the policy alone only when it is created. The **precedence** of the build rule
-over the project rule, and the `matchpathcon` check that verifies it on a host, are stated
-in `ai_tools_relabel__read_project_build_pattern` (`relabel.lib.sh`); the same property holds between the two clone
-rules.
+per-project rule beside the project rule, `<dir>(/.*)?/(artifacts|bin|obj)(/.*)?`, the names in C-locale order,
+so existing output at any depth takes the type at claim and at `install-selinux.sh relabel`. The same three names are
+literals in the layout module: `filetrans_pattern` rules in `ai_tools_dotnet.te` type a directory of that name
+at creation, for `ai_tools_t` and for the operator domains (`ai_tools_operator_domain`, see
+[confinement](confinement.rule.md)), so a fresh build and an operator's own build both land on the type with no relabel,
+and a static rule in `ai_tools_dotnet.fc` covers sandbox clones, which take no per-project rule. The three MUST agree:
+a name known to the manifest alone is typed only at the next relabel, and one known to the policy alone only when it is
+created. The **precedence** of the build rule over the project rule, and the `matchpathcon` check that verifies it
+on a host, are stated in `ai_tools_relabel__read_project_build_pattern` (`relabel.lib.sh`); the same property holds
+between the two clone rules.
 
 What follows from that placement:
 

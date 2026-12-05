@@ -34,7 +34,7 @@ elif ai_tools_conf__read /etc/ai-tools/operator.conf CLAUDE_BASE_URL_FILE 2>/dev
         && [[ -n "${ai_tools_conf__value}" ]]; then
     # The resolver lib did not load but an endpoint IS configured: refuse rather than route the session at the default
     # endpoint the operator did not ask for (same fail-closed-when-configured posture the custom system prompt takes
-    # in claude.sh).
+    # in the launch hook, launch.d/claude-code.sh).
     ai_tools_msg__error \
         "ai-tools-run: a custom Claude Code endpoint is configured but its resolver library is" \
         "unavailable -- refusing to launch rather than ignore it. Reinstall ai-tools."

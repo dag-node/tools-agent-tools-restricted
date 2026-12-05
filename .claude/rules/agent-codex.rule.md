@@ -51,12 +51,13 @@ is the vendor's; the containment is the host's.
 | field | value | read by |
 |---|---|---|
 | `npm_package` | `@openai/codex` | `ai-tools-bootstrap`, `nvm-update` — what to install |
-| `launcher` | `codex` | `ai-tools-launcher-symlink` (which link it may write), `ai-tools-run` (which executables may start a session) |
+| `launcher` | `codex` | which command name selects the agent, which launcher symlink may be written, and which executables may start a session |
 | `launcher_target` | the vendor binary's path inside the version directory, under `…/@openai/codex-linux-x64/vendor/x86_64-unknown-linux-musl/bin/codex` | `ai-tools-bootstrap`, `nvm-update` — where `<version-dir>/bin/codex` is re-linked after each install ([providers](providers.rule.md)) |
 | `display_name` | `Codex` | the launch banner, the unit description |
 | `login_command` | `codex login --device-auth` | `ai-tools-run` — the warning after a session ends within seconds of starting, which is how a revoked login ends one (see [Quirks](#quirks)) |
 | `handback` | `none` | `ai-tools-run` — the shim sweeps the project at session end (see [Handback](#handback-the-shims-sweep-is-the-guarantee-the-hooks-are-the-cadence)) |
 | `config_dir` | `.codex` | the control-plane mode/label set, and `→ ai_tools_home_t`; the pins set `CODEX_HOME` there |
+| `asset_profiles` | `[skills.portable.v1]` | the assets reconcile — the asset formats this agent implements, which decide whether an asset requiring a profile links for it ([shipped-assets](shipped-assets.rule.md)) |
 | `memory_file` | `AGENTS.md` | where the shared orientation text is linked — the global-scope instructions codex reads first ([shipped-assets](shipped-assets.rule.md)) |
 | `skills_root` | `/etc/codex/skills` | the assets reconcile and `atr admin status` — whether that path is the link to the skills view, reported, not written (see [Skills at the admin scope](#skills-at-the-admin-scope-and-the-orientation-text)) |
 | `managed_files` | `/etc/codex/requirements.toml`, `/etc/codex/managed_config.toml` | `atr status` and `atr admin status` — which live files to compare against the pristine copies under `/usr/share/ai-tools/codex/` ([providers](providers.rule.md)) |
@@ -128,8 +129,7 @@ of `/usr/local/bin` is reported for this launcher exactly as for `claude` ([laun
 
 Codex reads two root-owned files from a fixed path, and the package ships both as `0644 root:root`,
 `%config(noreplace)`: an operator's edit survives an upgrade, and a newer copy lands beside it as `.rpmnew`,
-which the package's `%post` names. Each carries a header stating the codex release its keys were measured
-against and the contract in [The boundary is
+which the package's `%post` names. Each carries a header stating the contract in [The boundary is
 the host's](#the-boundary-is-the-hosts-codexs-configuration-is-not-a-security-control). Both hold to the config-header
 form ([providers](providers.rule.md)): 72 columns, and every bare key **ahead of the first table header** — a bare key
 written after one is that table's key and is silently ignored, which is how two harness runs measured a pin
