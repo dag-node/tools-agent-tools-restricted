@@ -3,11 +3,12 @@ policy_module(ai_tools_memfdexec, 1.0.0)
 
 # ai_tools OPTIONAL GROUP: memfdexec  [DEFAULT: DISABLED]
 #
-# Grants ai_tools_t map + execute on the anonymous in-memory files it creates itself, so a runtime may execute code it
-# generated without writing that code to disk. .NET is the toolchain that needs it: it creates an executable `apphost`
-# and runs its W^X JIT by writing generated native code to a memfd_create(2) file and mapping it a second time
-# PROT_EXEC. The core module grants `execmem` (anonymous read-write-execute pages, shared with V8's JIT) but NOT
-# `execute` on a FILE mapping, so that second mapping fails EACCES and any project that builds or runs a native host
+# Grants ai_tools_t open, read, write, getattr, map and execute on the anonymous in-memory files it creates itself,
+# so a runtime may execute code it generated without writing that code to disk. .NET is the toolchain that needs it: it
+# creates an executable `apphost` and runs its W^X JIT by writing generated native code to a memfd_create(2) file
+# and mapping it a second time PROT_EXEC. The core module grants `execmem` (anonymous read-write-execute pages, shared
+# with V8's JIT) but NOT `execute` on a FILE mapping, so that second mapping fails EACCES and any project that builds
+# or runs a native host
 # aborts:
 #   - executable output types: console apps, ASP.NET Core, worker/hosted services
 #   - test runners with an out-of-process host: xunit.v3, single-file publish

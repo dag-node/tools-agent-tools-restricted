@@ -377,11 +377,11 @@ A group is named for the capability it grants, never for a toolchain, so an admi
 of access it is. What a toolchain needs is its integration manifest's to say (`selinux_groups`, read by the status
 reports to name the groups not loaded) — and where a toolchain's output layout must be typed at creation, its manifest
 names a **layout module** (`selinux_layout_module`, `ai_tools_dotnet` for .NET), a policy module that carries file
-transitions and file contexts and does not add any permission. A layout module is not a group and not a consent point:
-it loads with its integration (the integration's `bootstrap`, the policy package's `%post` for every installed
-integration declaring one, and `install-selinux.sh install`/`rebuild` from source), is unloaded by the integration's
-erase, and is on the shipped set like a stable group, derived from the manifest that declares it. The keys are
-in `ai-tools-providers(5)`; the one layout module and the groups it serves are in [dotnet](dotnet.rule.md).
+transitions and file contexts and does not add any effective permission. A layout module is not a group and not
+a consent point: it loads with its integration (the integration's `bootstrap`, the policy package's `%post` for every
+installed integration declaring one, and `install-selinux.sh install`/`rebuild` from source), is unloaded
+by the integration's erase, and is on the shipped set like a stable group, derived from the manifest that declares it.
+The keys are in `ai-tools-providers(5)`; the one layout module and the groups it serves are in [dotnet](dotnet.rule.md).
 
 Enabling an optional policy group widens what SELinux permits but does not lift the seccomp filter. Of the optional
 groups only `podman` creates namespaces (rootless containers need user+mnt+pid+ipc+net+uts), so `RestrictNamespaces=yes`

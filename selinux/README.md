@@ -91,7 +91,7 @@ by default**, each named for the capability it grants:
 | `netadmin` | `firewall-cmd` / `nmcli` D-Bus |
 | `podman`   | container runtime exec + image storage (still blocked by the namespace filter — see the confinement rule) |
 | `tmpmap`   | mmap of the agent's own `/tmp` files (`dotnet` build, `git`/SQLite in `/tmp`) |
-| `memfdexec` | map+execute of the session's own memfd files, on a private type (.NET apphost/JIT: `dotnet run`, ASP.NET Core, `xunit.v3`); disjoint from `tmpmap` |
+| `memfdexec` | open, read, write, getattr, map and execute of the session's own memfd files, on a private type (.NET apphost/JIT: `dotnet run`, ASP.NET Core, `xunit.v3`); disjoint from `tmpmap` |
 | `localipc` | unix sockets and FIFOs under `/tmp` and the home state, connect to the domain's own sockets and to an unreserved or ephemeral TCP port on any host (Claude Code background sessions and session messaging, codex's app-server, `dotnet test`, multi-node MSBuild, a dev server and its browser) |
 | `buildexec` | execute on a project's build output — the directories an integration's manifest names and its layout module types; a script written there runs too — see [dotnet.rule.md](../.claude/rules/dotnet.rule.md) |
 

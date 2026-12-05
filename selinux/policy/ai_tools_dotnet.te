@@ -11,11 +11,11 @@ policy_module(ai_tools_dotnet, 0.2.0)
 # by the base) get the same transition: an operator's own build on a claimed tree must not leave output the next session
 # cannot run until a relabel.
 #
-# NOT A GROUP. This module holds type transitions and file contexts and does not add any permission -- with buildexec
-# off, the two project types are equally non-executable and every other grant the base holds is the same on each --
-# so it is not an operator's consent point: `ai-tools-admin dotnet bootstrap` loads it where the policy package is
-# present, the ai-tools-selinux package loads it for every installed integration that declares one, and it is never
-# listed among the optional groups. The capability it serves is buildexec, which stays an explicit enable.
+# NOT A GROUP. This module holds type transitions and file contexts and does not add any effective permission --
+# with buildexec off, the two project types are equally non-executable and every other grant the base holds is the same
+# on each -- so it is not an operator's consent point: `ai-tools-admin dotnet bootstrap` loads it where the policy
+# package is present, the ai-tools-selinux package loads it for every installed integration that declares one, and it is
+# never listed among the optional groups. The capability it serves is buildexec, which stays an explicit enable.
 #
 # The name set is a policy literal here and in ai_tools_dotnet.fc, and is declared once more as data
 # in the integration's manifest (build_output_dirs in /usr/local/lib/ai-tools/integrations.d/dotnet.conf), which is
