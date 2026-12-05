@@ -220,8 +220,8 @@ shim under a `PATH` led by recorders, and the static read and the boundary half 
 ([tests](tests.rule.md)).
 
 Everything **agent-specific** is set by that agent's own files rather than here — a config directory, a compile cache
-and an autoupdater switch by its pins file, `<name>.pins.env.sh`, and the endpoint and the system prompt by its
-session-env fragment — so the shim stays agent-agnostic (see [providers](providers.rule.md),
+and an autoupdater switch by its pins file, `<name>.pins.env.sh`, and the endpoint and the system prompt's content check
+by its session-env fragment — so the shim stays agent-agnostic (see [providers](providers.rule.md),
 and [agent-claude-code](agent-claude-code.rule.md) for the pins Claude Code makes and why each is load-bearing).
 
 **Enabled providers extend that allowlist, and they are its only extension.** Every enabled provider — each integration
