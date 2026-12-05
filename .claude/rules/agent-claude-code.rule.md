@@ -44,7 +44,7 @@ the single `%ai-ops` grant on the shared shim.
 | `default_enable` | `no` | the agents' baseline is empty: `ai-tools-bootstrap` writes the enabled set, so this agent runs where the operator chose it ([providers](providers.rule.md)) |
 | `release_manifest_url` / `release_key` / `release_fingerprint` | the vendor's per-release `manifest.json` template under `downloads.claude.ai`, the key file `keys/claude-code.asc` this package ships, and that key's fingerprint | `entrypoint-verify.lib.sh` — proves the installed `claude.exe` is the binary Anthropic published; the fields and the pin they feed are in [providers](providers.rule.md) and [updater](updater.rule.md) |
 
-What `handback=hooks` switches off, and why `config_dir` must match the directory the fragment pins
+What `handback=hooks` switches off, and why `config_dir` must match the directory the pins file pins
 as `CLAUDE_CONFIG_DIR`, are the seam's rules ([providers](providers.rule.md)).
 
 ## The resolution chain is three links, and each consumer takes a different one

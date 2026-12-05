@@ -12,13 +12,14 @@
 #
 # Manifests and operator.conf are DATA, parsed through conf.lib.sh and never sourced, so a malformed or tampered file
 # yields a bad value rather than code running in the scripts that read it. conf.lib.sh is therefore a hard dependency:
-# a load failure leaves this file defining NO RESOLVER and returning non-zero, so a consumer falls back (Node-only
-# bootstrap, npm-only update, no integration env) rather than guessing which providers it has. The pure verdicts
-# (ai_tools_providers__is_enabled, ai_tools_providers__is_exit_sweep_required, ai_tools_providers__read_gate) take no
-# input but their arguments, so tests/unit/providers.sh drives them over the truth table; the resolvers around them read
-# the files and print data-only stdout, with every refusal on stderr and in journald, naming the owner and mode
-# the predicate read. The one write this file makes is the versioned launcher re-link an agent's `launcher_target` asks
-# for (the launcher target section), driven by the toolchain provisioning and the updater.
+# a load failure leaves this file defining NO RESOLVER and returning non-zero, so a provisioner falls back (Node-only
+# bootstrap, npm-only update) and a launch refuses (ai-tools-run sources this file bare under `set -e`, and the launch
+# wrapper refuses too) rather than guessing which providers it has. The pure verdicts (ai_tools_providers__is_enabled,
+# ai_tools_providers__is_exit_sweep_required) take no input but their arguments, and ai_tools_providers__read_gate reads
+# operator.conf without a side effect, so tests/unit/providers.sh drives them over the truth table; the resolvers
+# around them read the files and print data-only stdout, with every refusal on stderr and in journald, naming the owner
+# and mode the predicate read. The one write this file makes is the versioned launcher re-link an agent's
+# `launcher_target` asks for (the launcher target section), driven by the toolchain provisioning and the updater.
 
 # Include guard: consumers may source this alongside libs that also pull it in. An if-statement, not `[[ ]] && return`,
 # which returns 1 for an unset guard and trips the sourcing shell's `set -e`.
@@ -585,9 +586,10 @@ ai_tools_providers__find_managed_file_missing_keys() {
 }
 
 # ai_tools_providers__list_enabled_integrations : print one enabled AND installed integration name per line,
-#   in manifest-filename order. An integration carries only default_enable; its session env lives
-#   in session-env.d/<name>.env.sh, which ai-tools-run sources by name -- after applying the same trust check
-#   to that fragment and its directory. An enabled-but-uninstalled integration, and any refusal, is reported on stderr.
+#   in manifest-filename order. An integration's manifest carries default_enable and the integration keys
+#   ai-tools-providers(5) lists; its session env lives in session-env.d/<name>.env.sh, which ai-tools-run sources
+#   by name -- after applying the same trust check to that fragment and its directory. An enabled-but-uninstalled
+#   integration, and any refusal, is reported on stderr.
 ai_tools_providers__list_enabled_integrations() {
     local requested_active requested_list
     _ai_tools_providers__read_requested AI_TOOLS_INTEGRATIONS
